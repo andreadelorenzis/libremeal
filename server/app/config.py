@@ -20,7 +20,7 @@ APP_TOKEN = os.environ.get("APP_TOKEN", "")
 LOCAL_TZ = _tz()
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 # true = from the home network the app does not ask for the token
-NO_TOKEN_ON_LAN = _flag("NO_TOKEN_ON_LAN", "false")
+NO_TOKEN_ON_LAN = _flag("NO_TOKEN_ON_LAN", "true")
 # language until one is chosen in Settings: en | it
 DEFAULT_LANGUAGE = os.environ.get("DEFAULT_LANGUAGE", "en").strip().lower() or "en"
 
