@@ -5,7 +5,7 @@ import time
 from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
@@ -196,6 +196,16 @@ def list_meals(start: date | None = None, end: date | None = None,
 @router.get("/api/meals/daily")
 def meals_daily(days: int = Query(30, ge=1, le=366), session: Session = Depends(get_session)):
     return {"days": service.meals_daily(session, days)}
+
+
+@router.get("/api/meals/export.csv")
+def export_meals_csv(start: date | None = None, end: date | None = None,
+                     session: Session = Depends(get_session)):
+    return Response(
+        content=service.export_meals_csv(session, start, end),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="libremeal-meals.csv"'},
+    )
 
 
 @router.get("/api/meals/{meal_id}")

@@ -80,7 +80,7 @@ function Backups() {
       await ask({ title: t("Backup ripristinato"), cancel: false, text: t("I dati sono tornati com'erano il {when}. Lo stato di prima è salvato nel backup evidenziato («prima del ripristino»): se hai sbagliato, ripristina quello.", { when: when(b) }) });
     } catch (e) { setWorking(false); fail(t("Ripristino non riuscito, i dati non sono stati toccati"), e); }
   };
-  return html`<${Panel} title=${t("Backup del database")} right=${html`<button class="btn sm" style="margin-left:auto" disabled=${busy || !r.data} onClick=${now}>${busy ? t("Backup in corso…") : t("Backup adesso")}</button>`}>
+  return html`<${Panel} title=${t("Backup del database")} right=${html`<span style="margin-left:auto;display:flex;gap:6px"><a class="btn sm" href="/api/meals/export.csv" download="libremeal-meals.csv">${t("Esporta diario CSV")}</a><button class="btn sm" disabled=${busy || !r.data} onClick=${now}>${busy ? t("Backup in corso…") : t("Backup adesso")}</button></span>`}>
     ${r.error ? html`<div class="empty">${r.error.message}</div>` : !r.data ? html`<div class="empty">${t("Caricamento…")}</div>` : html`
       <p class="note" style="padding:10px 12px 0">${t("Ogni giorno a mezzanotte, o appena il server si riaccende, una copia in {dir}: uno al giorno per 7 giorni, uno a settimana per 4 settimane e l'ultimo «prima del ripristino».", { dir: r.data.dir })}</p>
       ${r.data.warning && html`<p class="note" style="padding:6px 12px 0">${r.data.warning}</p>`}

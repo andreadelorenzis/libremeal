@@ -404,4 +404,5 @@ export const EN = {
   "in coda": "queued",
   "verifica del checksum…": "verifying checksum…",
   "installazione…": "installing…",
+  "Esporta diario CSV": "Download CSV",
 };

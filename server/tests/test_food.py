@@ -417,3 +417,29 @@ def test_snack_types_by_time(client):
     meal = client.post("/api/meals", json={"eaten_at": "2026-11-18T23:15", "meal_type": "spuntino",
                                            "items": [fake_item()]}).json()
     assert meal["meal_type"] == "spuntino sera"
+
+
+def test_export_meals_csv(client):
+    import csv
+    import io
+
+    client.post("/api/meals", json={
+        "eaten_at": "2026-11-18T12:30",
+        "meal_type": "pranzo",
+        "items": [fake_item(name="Pasta", brand="Barilla", amount=100, unit="g", amount_g=100)],
+    })
+    res = client.get("/api/meals/export.csv")
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/csv")
+    assert 'filename="libremeal-meals.csv"' in res.headers["content-disposition"]
+
+    rows = list(csv.DictReader(io.StringIO(res.text)))
+    assert len(rows) == 1
+    assert rows[0]["meal type"] == "pranzo"
+    assert rows[0]["food"] == "Pasta"
+    assert rows[0]["brand"] == "Barilla"
+    assert float(rows[0]["kcal"]) > 0
+
+    empty = client.get("/api/meals/export.csv?start=2026-01-01&end=2026-01-02")
+    assert empty.status_code == 200
+    assert len(list(csv.DictReader(io.StringIO(empty.text)))) == 0
