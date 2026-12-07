@@ -35,7 +35,7 @@ It started as the Meals section of [Health Tracker](https://github.com/andreadel
 my personal health dashboard. It was the part other people asked about, so now it is its own app.
 
 <p align="center">
-  <img src="docs/screenshots/log.png" alt="The Log: today's meals on a timeline, calories and macros against your goals" width="100%">
+  <img src="docs/screenshots/demo.gif" alt="Typing a sentence with two meals: LibreMeal splits it, searches each food in the database and shows both meals with calories and macros, ready to save" width="100%">
 </p>
 
 ## Features
