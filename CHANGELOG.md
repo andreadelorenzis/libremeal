@@ -2,12 +2,12 @@
 
 All notable changes to LibreMeal. Versions follow [semantic versioning](https://semver.org).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-07
 
 First release as a standalone app, extracted from the Meals section of
 [Health Tracker](https://github.com/andreadelorenzis/health_tracker).
 
-- Meals from text, voice or a photo, several meals in one sentence, reviewed before saving.
+- Meals from text, voice or a photo (camera or gallery, the choice remembered), several meals in one sentence, reviewed before saving.
 - Local food database: 3.16 million foods from Open Food Facts and USDA FoodData Central, hybrid search.
 - Your foods and supplements, saved meals, one-tap logging.
 - Insights: weekly diet score, averages against goals, trends, most frequent foods, supplement consistency.
@@ -17,3 +17,4 @@ First release as a standalone app, extracted from the Meals section of
 - Weight as a single field in Settings, with a daily history for the score.
 - One-command installers for Linux, macOS and Windows; multi-arch Docker image (amd64, arm64).
 - `scripts/import_health_tracker.py` to move your data from Health Tracker.
+- Website with a live demo in the browser, and a [self-hosting guide](docs/self-hosting.md).
