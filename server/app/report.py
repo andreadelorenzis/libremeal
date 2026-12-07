@@ -24,6 +24,18 @@ from .errors import ServiceError, Unavailable
 from .models import Meal, NutritionReport, utcnow
 from .timeutil import local, to_utc_naive
 
+
+def system_prompt() -> str:
+    """The section headings are written in the user's language here: small models do not always translate them."""
+    return SYSTEM.format(
+        language=i18n.language_name(),
+        h_short=i18n.tr("In short", "In breve"),
+        h_macros=i18n.tr("Calories and macros", "Calorie e macronutrienti"),
+        h_quality=i18n.tr("Diet quality", "Qualità della dieta"),
+        h_supplements=i18n.tr("Supplements", "Integratori"),
+        h_next=i18n.tr("Next week", "La prossima settimana"))
+
+
 SYSTEM = """You are the user's personal sports nutritionist in LibreMeal, a food tracker. Write the report of the
 given week in {language}, speaking directly to the user. Be concrete and direct: no filler, no moralising, no
 medical diagnoses.
@@ -34,17 +46,18 @@ How to work:
 - If a section has no data, say so in one line and move on.
 - Units: kcal, grams, g per kg, % of kcal.
 - Food names as the user logged them.
+- Dates in words, as a person would say them (e.g. "Monday 30 November"), never as YYYY-MM-DD.
 
-Format (markdown, 250-350 words in all), with these section headings translated into {language}:
-## In short
+Format (markdown, 250-350 words in all), with exactly these section headings, written as they are:
+## {h_short}
 Two or three sentences: how the week went and the score (health and goal), compared with the previous week.
-## Calories and macros
+## {h_macros}
 Daily averages against the goals and against the previous weeks; protein also in g per kg if the weight is known.
-## Diet quality
+## {h_quality}
 The lowest and highest components of the score, with the foods that explain them.
-## Supplements
+## {h_supplements}
 Which ones, how consistently, days missed. Skip the section if there are none.
-## Next week
+## {h_next}
 Exactly 3 practical, specific tips (foods, amounts, times of day), as a bullet list. Even if the week went well:
 say so, and say what to improve or how to consolidate the progress.
 """
@@ -135,7 +148,7 @@ def generate(week_start: date, force: bool = False) -> dict:
         prompt = (f"Write the report of the week from Monday {week_start.isoformat()} to Sunday "
                   f"{data['week']['to']}. Data:\n```json\n{json.dumps(data, ensure_ascii=False, default=str)}\n```")
         try:
-            turn = model.provider().complete(SYSTEM.format(language=i18n.language_name()),
+            turn = model.provider().complete(system_prompt(),
                                              [Msg(role="user", text=prompt)], [])
         except ProviderError as e:
             raise Unavailable(i18n.tr(f"Report not written: {e}", f"Report non generato: {e}")) from e

@@ -76,3 +76,11 @@ def test_report_only_with_meals_and_once(client, monkeypatch):
 def test_week_not_over_is_refused(client):
     this_monday = report.monday(datetime.now(config.LOCAL_TZ).date())
     assert client.post(f"/api/nutrition/reports/generate?week_start={this_monday}").status_code == 400
+
+
+def test_report_headings_are_written_in_the_user_language(client):
+    """Small models did not always translate the headings: the prompt carries them already translated."""
+    assert "## In short" in report.system_prompt() and "## Next week" in report.system_prompt()
+    assert client.put("/api/language", json={"language": "it"}).status_code == 200
+    it = report.system_prompt()
+    assert "## In breve" in it and "## La prossima settimana" in it and "## In short" not in it
