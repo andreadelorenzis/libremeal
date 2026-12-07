@@ -29,7 +29,6 @@ val syncServer by tasks.registering(Sync::class) {
         include("app/**", "web/**")
         exclude("**/__pycache__/**", "**/*.pyc")
     }
-    from("src/main/python")
     into(pySrc)
     doLast { pySrc.get().file("web/__init__.py").asFile.writeText("") }
 }

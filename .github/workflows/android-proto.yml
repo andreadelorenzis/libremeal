@@ -18,22 +18,32 @@ jobs:
     env:
       PYDANTIC_CORE: "2.50.5"
     steps:
-      - uses: actions/setup-python@v5
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: wheelhouse
+          key: pydantic-core-${{ env.PYDANTIC_CORE }}-${{ matrix.abi }}
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - uses: actions/setup-java@v4
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: dtolnay/rust-toolchain@stable
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
       - name: Source
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           pip install cibuildwheel==4.3.5
           pip download "pydantic-core==$PYDANTIC_CORE" --no-binary :all: --no-deps -d sdist
           tar xf sdist/*.tar.gz
       - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           NDK_BIN="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
           TRIPLE_UP=$(echo "${{ matrix.target }}" | tr 'a-z-' 'A-Z_')
