@@ -194,6 +194,9 @@ export const aiModel = signal("");
 export const theme = signal(ls.get("nxTheme", "system"));
 effect(() => { ls.set("nxTheme", theme.value); const r = document.documentElement; if (theme.value === "system") delete r.dataset.theme; else r.dataset.theme = theme.value; });
 export const go = (hash) => { location.hash = hash; };
+// what the photo button opens: ask every time, or the choice remembered (camera | gallery)
+export const photoSource = signal(ls.get("photoSource", "ask"));
+effect(() => ls.set("photoSource", photoSource.value === "ask" ? null : photoSource.value));
 
 // ---------- icons (Lucide-style paths, ISC) ----------
 const ICONS = {
@@ -203,6 +206,7 @@ const ICONS = {
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
   up: '<path d="m18 15-6-6-6 6"/>', down: '<path d="m6 9 6 6 6-6"/>',

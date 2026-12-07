@@ -183,8 +183,12 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
             nudged = True
             messages.append(Msg(role="user", text=SEARCH_FIRST))
             continue
-        # text without JSON: one last call that must give the JSON, without tools
-        emit("⚠️", tr("The model did not finish: forcing the answer with the results found so far", "Il modello non ha concluso: forzo la risposta con i risultati già trovati"), "warn")
+        # text without JSON: one last call that must give the JSON, without tools. For providers that cannot take
+        # the schema together with the tools this is the normal way to finish, not a failure
+        if seen and not model.schema_with_tools():
+            emit("✍️", tr("Writing the result", "Scrivo il risultato"))
+        else:
+            emit("⚠️", tr("The model did not finish: forcing the answer with the results found so far", "Il modello non ha concluso: forzo la risposta con i risultati già trovati"), "warn")
         messages.append(Msg(role="user", text=FINALIZE))
         turn = model.complete(SYSTEM_INSTRUCTION, messages, [], MealLog)
         log = model.parse_json(turn.text)

@@ -64,8 +64,11 @@ def test_text_without_json_forces_the_final_answer_without_tools(fake):
     p = fake(Turn(tool_calls=[ToolCall(id="c1", name="search_food_db", args={"food_name": "banana"})]),
              Turn(text="Ecco fatto, una banana."),
              Turn(text=json.dumps({"foods": [logged()]})), schema_with_tools=False)
-    foods = llm.analyze_meal("una banana", lambda *a, **k: None)
+    steps = []
+    foods = llm.analyze_meal("una banana", lambda icon, text, level="info": steps.append(text))
     assert [f["name"] for f in foods] == ["Banana"]
+    assert "Writing the result" in steps                      # the expected way to finish for this provider:
+    assert not any("did not finish" in s for s in steps)      # no "did not finish" warning
     assert p.calls[0]["schema"] is None                       # with tools the schema goes only where it is handled
     assert p.calls[2]["tools"] == [] and p.calls[2]["schema"] and p.calls[2]["messages"][-1].text == llm.FINALIZE
 

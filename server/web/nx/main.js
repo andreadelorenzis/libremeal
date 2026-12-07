@@ -52,7 +52,7 @@ async function show() {
 
 function Topbar() {
   const p = page.value;
-  return html`<header class="topbar"><a class="brand" href="#/"><img src="icon.svg" alt="" width="22" height="22" /> LibreMeal</a>
+  return html`<header class="topbar"><a class="brand" href="#/"><img src="icon.svg" alt="" width="22" height="22" /> <span>Libre<b>Meal</b></span></a>
     <div class="nav" role="navigation"></div>
     <a class="gear ${p?.section === "settings" ? "on" : ""}" href="#/settings" title=${t("Impostazioni")} aria-label=${t("Impostazioni")}><${Icon} name="gear" size=${19} /></a></header>`;
 }

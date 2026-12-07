@@ -74,6 +74,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   padding-block: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
   background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--rule); }
 .brand { font-weight: 600; white-space: nowrap; text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.brand b { font-weight: 600; color: var(--ok); }   /* the wordmark: "Meal" in the brand green */
 .nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .nav::-webkit-scrollbar { display: none; }
 .nav a { padding: 5px 11px; border-radius: 6px; color: var(--muted); font-weight: 500; white-space: nowrap; text-decoration: none; }
@@ -143,6 +144,22 @@ table { width: 100%; border-collapse: collapse; }
 table.wide { min-width: 620px; }
 th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 td { padding: 5px 10px; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+/* foods to check (analysis, meal editing): on phones each row is a small card instead of a 620 px table */
+@media (max-width: 640px) {
+  table.items-t { min-width: 0; }
+  table.items-t thead { display: none; }
+  table.items-t tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 10px; border-bottom: 1px solid var(--rule-soft); }
+  table.items-t td { display: block; padding: 0; border: 0; text-align: left; }
+  table.items-t td.name { flex: 1 1 0; min-width: 0; white-space: normal; font-weight: 500; }
+  table.items-t td.x { order: 1; }
+  table.items-t td.qty { order: 2; flex-basis: 100%; }
+  table.items-t td.qty:empty, table.items-t td.x:empty { display: none; }
+  table.items-t td.m { order: 3; font-size: .8rem; font-family: var(--mono); }
+  table.items-t td.m::before { content: attr(data-l) " "; color: var(--muted); }
+  table.items-t tr.total { border-top: 2px solid var(--ink); border-bottom: 0; }
+  table.items-t tr.total td { border: 0; padding: 0; }
+  table.items-t tr.total td.name { flex-basis: 100%; }
+}
 th.n, td.n { text-align: right; }
 tr.group td { background: var(--bg); font-weight: 600; padding-top: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--rule); }
 tr.group .t { font-family: var(--mono); color: var(--muted); font-weight: 400; margin-right: 8px; }
@@ -251,6 +268,10 @@ svg .hit { cursor: pointer; }
 .dialog h3 { margin: 0; font-size: 1.05rem; }
 .dialog label { display: grid; gap: 3px; font-size: .84rem; color: var(--muted); }
 .dialog label .field { color: var(--ink); width: 100%; }
+.dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.photo-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.photo-pick .btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; font-size: .95rem; }
+.photo-pick .btn svg { width: 26px; height: 26px; }
 .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .f5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 480px) { .f5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

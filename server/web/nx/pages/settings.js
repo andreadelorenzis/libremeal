@@ -1,6 +1,6 @@
 // Settings: appearance and language, profile (weight, goals), AI models, access, backups, food groups, food database.
 import { html, useState, useEffect, F, useApi, authJson, send, invalidate, notify, fail, ask, getToken, setToken,
-  aiModel, theme, lang, setLang, t, PageHead, Panel, Seg, Dialog, IconBtn } from "../lib.js";
+  aiModel, theme, photoSource, lang, setLang, t, PageHead, Panel, Seg, Dialog, IconBtn } from "../lib.js";
 
 const Row = ({ title, hint, children }) => html`<div class="set-row"><span>${title}${hint && html`<small>${hint}</small>`}</span>${children}</div>`;
 
@@ -13,6 +13,8 @@ function Look() {
     <${Row} title=${t("Tema")} hint=${t("«Sistema» segue l'impostazione del dispositivo.")}><${Seg} value=${theme.value} onChange=${(v) => (theme.value = v)} label=${t("Tema")} options=${[["system", t("Sistema")], ["light", t("Chiaro")], ["dark", t("Scuro")]]} /><//>
     <${Row} title=${t("Lingua")} hint=${t("Dell'interfaccia e delle risposte dell'IA: nomi degli alimenti, descrizioni delle foto, report settimanali.")}>
       <${Seg} value=${lang} onChange=${saveLang} label=${t("Lingua")} options=${[["en", "English"], ["it", "Italiano"]]} /><//>
+    <${Row} title=${t("Foto del pasto")} hint=${t("Cosa apre il pulsante della foto nella barra.")}>
+      <${Seg} value=${photoSource.value} onChange=${(v) => (photoSource.value = v)} label=${t("Foto del pasto")} options=${[["ask", t("Chiedi")], ["camera", t("Fotocamera")], ["gallery", t("Galleria")]]} /><//>
   </div><//>`;
 }
 

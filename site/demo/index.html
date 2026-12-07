@@ -28,8 +28,11 @@
     .demo-bar a { color: #8ce99a; }
     .demo-bar .sp { flex: 1; }
     html.standalone .demo-bar { display: flex; }
+    /* inside the landing page's phone: no scrollbar (it took 15 px and the rounded corner cut it), like a real phone */
+    html.framed { scrollbar-width: none; }
+    html.framed::-webkit-scrollbar { display: none; }
   </style>
-  <script>if (window.top === window) document.documentElement.classList.add("standalone");</script>
+  <script>document.documentElement.classList.add(window.top === window ? "standalone" : "framed");</script>
 </head>
 <body>
   <div class="demo-bar"><b>Demo</b><span>example data, nothing is saved: reload to start over</span><span class="sp"></span><a href="../#install">Install LibreMeal</a></div>

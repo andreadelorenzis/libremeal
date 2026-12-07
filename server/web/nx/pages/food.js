@@ -1,7 +1,7 @@
 // Meals → Log.
 import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDays, dateOf, cap, n0, n1, short, dayName, F,
   authFetch, authJson, send, invalidate, appConfig, getToken, notify, fail, ask,
-  PageHead, Panel, Seg, Ring, Meter, Spark, Loading, IconBtn, Icon, t, tn, locale, mealLabel, unitLabel } from "../lib.js";
+  PageHead, Panel, Seg, Ring, Meter, Spark, Loading, IconBtn, Icon, Dialog, photoSource, t, tn, locale, mealLabel, unitLabel } from "../lib.js";
 import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime,
   meals, daily, catalog, goalsData, goals, cfg, supplements, foods, loadFood, patchItemLocal, saveItem, removeItem, removeMeal,
   logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem } from "./food_common.js";
@@ -165,6 +165,22 @@ async function describePhoto(f) {
   finally { photoBusy.value = false; }
 }
 
+// camera or gallery: asked the first time (and on a long press), then remembered if the user wants
+const photoPick = signal(false);
+function PhotoChoice({ onPick }) {
+  const [remember, setRemember] = useState(true);
+  const close = () => (photoPick.value = false);
+  const pick = (src) => { close(); if (remember) photoSource.value = src; onPick(src); };
+  return html`<${Dialog} title=${t("Foto del pasto")} onClose=${close}>
+    <div class="photo-pick">
+      <button type="button" class="btn" id="pick-camera" onClick=${() => pick("camera")}><${Icon} name="camera" /> ${t("Fotocamera")}</button>
+      <button type="button" class="btn" id="pick-gallery" onClick=${() => pick("gallery")}><${Icon} name="image" /> ${t("Galleria")}</button>
+    </div>
+    <label class="check"><input type="checkbox" checked=${remember} onChange=${(e) => setRemember(e.target.checked)} /> ${t("Ricorda la scelta")}</label>
+    <p class="note">${t("Puoi cambiarla in Impostazioni, o tenendo premuto il pulsante della foto.")}</p>
+    <div class="actions"><button type="button" class="btn" onClick=${close}>${t("Annulla")}</button></div><//>`;
+}
+
 function foodDbNotice(c) {
   const d = (c.downloads || []).find((x) => x.name === "foods_db");
   if (d && d.status !== "ready") {
@@ -176,8 +192,10 @@ function foodDbNotice(c) {
 }
 
 function Cmd() {
-  const a = an.value, fileRef = useRef(), photoRef = useRef(), area = useRef();
+  const a = an.value, fileRef = useRef(), camRef = useRef(), galRef = useRef(), area = useRef();
   const voice = useVoice(fileRef);
+  const openPhoto = (src) => (src === "camera" ? camRef : galRef).current?.click();
+  const onPhotoFile = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) describePhoto(f); };
   const enabled = cfg.value?.food_enabled;
   useEffect(() => { const k = (e) => { if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); area.current?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   useEffect(() => { resume(); }, []);
@@ -193,12 +211,15 @@ function Cmd() {
       <button type="button" class="ib ${rec.value ? "rec" : ""}" data-tip=${rec.value ? t("Ferma") : t("Detta il pasto")} aria-label=${t("Detta il pasto")} onClick=${voice.toggle}><${Icon} name="mic" /></button>
       <input type="file" ref=${fileRef} accept="audio/*" capture hidden onChange=${voice.onFile} />
       <button type="button" class="ib" data-tip=${t("Fotografa il pasto")} aria-label=${t("Fotografa il pasto")} disabled=${!enabled || photoBusy.value || a?.status === "running"}
-        onClick=${() => photoRef.current?.click()}><${Icon} name="camera" /></button>
-      <input type="file" ref=${photoRef} accept="image/*" hidden onChange=${(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) describePhoto(f); }} />
+        onClick=${() => (photoSource.value === "ask" ? (photoPick.value = true) : openPhoto(photoSource.value))}
+        onContextMenu=${(e) => { e.preventDefault(); photoPick.value = true; }}><${Icon} name="camera" /></button>
+      <input type="file" ref=${camRef} accept="image/*" capture="environment" hidden onChange=${onPhotoFile} />
+      <input type="file" ref=${galRef} accept="image/*" hidden onChange=${onPhotoFile} />
       <button class="btn primary" disabled=${!enabled || a?.status === "running"}>${t("Analizza")}</button></form>
     ${a && html`<div class="draft"><${Steps} steps=${a.steps} running=${a.status === "running"} />
       ${a.status === "done" && html`<${Draft} draft=${a.draft} />`}
       ${a.status === "error" && html`<div class="actions"><button class="btn sm" onClick=${() => (an.value = null)}>${t("Chiudi")}</button></div>`}</div>`}
+    ${photoPick.value && html`<${PhotoChoice} onPick=${openPhoto} />`}
   </div>`;
 }
 

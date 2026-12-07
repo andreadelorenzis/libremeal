@@ -101,6 +101,12 @@ def ask_json(prompt: str, out: type[BaseModel], system: str = "") -> dict:
     return parse_json(turn.text) or {}
 
 
+def schema_with_tools() -> bool:
+    """True if the provider takes the output schema together with the tools; otherwise the final JSON always comes
+    from one more call without tools (Claude Code, OpenAI-compatible servers)."""
+    return bool(getattr(provider(), "schema_with_tools", False))
+
+
 def complete(system: str, messages: list[Msg], tools: list[ToolSpec], out: type[BaseModel] | None = None) -> Turn:
     """A step of a conversation with tools; the schema goes along only if the provider handles it with tools."""
     p = provider()
