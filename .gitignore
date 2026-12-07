@@ -1,0 +1,31 @@
+# --- Secrets ---
+# contains APP_TOKEN and API keys (.env.example is committed instead)
+.env
+
+# --- Your data ---
+# database (libremeal.db, -wal, -shm), models.json, backups
+/data/
+*.db
+*.db-wal
+*.db-shm
+*.db.gz
+# copies of a Health Tracker database for the import
+health*.db*
+
+# --- Python ---
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Build outputs of the food database ---
+release/
+
+# --- Editor / system ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# brand.py temporary page
+docs/brand/_render.html

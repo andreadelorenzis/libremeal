@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LibreMeal</title>
+  <meta name="description" content="Self-hosted food tracker: log meals by text, voice or photo.">
+  <meta name="theme-color" content="#51cf66">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="nx/app.css">
+  <script type="importmap">
+  { "imports": {
+      "preact": "./nx/vendor/preact.js",
+      "preact/hooks": "./nx/vendor/hooks.js",
+      "@preact/signals-core": "./nx/vendor/signals-core.js",
+      "@preact/signals": "./nx/vendor/signals.js",
+      "htm": "./nx/vendor/htm.js",
+      "sortablejs": "./nx/vendor/sortable.js"
+  } }
+  </script>
+</head>
+<body>
+  <div id="nx-app"></div>
+  <script type="module" src="nx/main.js"></script>
+</body>
+</html>

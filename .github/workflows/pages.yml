@@ -1,0 +1,37 @@
+# Landing page (site/) and the install scripts, on GitHub Pages:
+#   https://andreadelorenzis.github.io/libremeal/  ·  /install.sh  ·  /install.ps1
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp install.sh install.ps1 site/
+          mkdir -p site/assets && cp -r docs/screenshots docs/brand site/assets/
+          cp server/web/icon.svg server/web/apple-touch-icon.png site/
+          mkdir -p site/fonts && cp server/web/nx/fonts/*-latin.woff2 site/fonts/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

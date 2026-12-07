@@ -1,0 +1,61 @@
+from sqlalchemy import event, inspect
+from sqlmodel import Session, SQLModel, create_engine
+
+from . import config
+
+_engine = None
+
+
+def get_engine():
+    global _engine
+    if _engine is None:
+        if config.DB_URL.startswith("sqlite:///"):
+            config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+        _engine = create_engine(config.DB_URL, connect_args={"check_same_thread": False})
+
+        @event.listens_for(_engine, "connect")
+        def _pragmas(dbapi_conn, _):
+            cur = dbapi_conn.cursor()
+            cur.execute("PRAGMA journal_mode=WAL")
+            cur.execute("PRAGMA foreign_keys=ON")
+            cur.close()
+
+        from . import models  # noqa: F401  (registers the tables)
+        new_catalog = not inspect(_engine).has_table("catalogitem")
+        SQLModel.metadata.create_all(_engine)
+        _add_missing_columns(_engine)
+        if new_catalog:
+            from .food.catalog import seed_catalog
+            with Session(_engine) as s:
+                seed_catalog(s)
+    return _engine
+
+
+def _add_missing_columns(engine):
+    """Minimal migration: create_all does not add columns to existing tables, so we do it."""
+    insp = inspect(engine)
+    with engine.begin() as conn:
+        for table in SQLModel.metadata.sorted_tables:
+            if not insp.has_table(table.name):
+                continue
+            have = {c["name"] for c in insp.get_columns(table.name)}
+            for col in table.columns:
+                if col.name in have:
+                    continue
+                ddl = col.type.compile(engine.dialect)
+                default = col.default.arg if col.default is not None and not callable(col.default.arg) else None
+                extra = f" NOT NULL DEFAULT {int(default) if isinstance(default, bool) else repr(default)}"                     if default is not None else ""
+                conn.exec_driver_sql(f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {ddl}{extra}')
+
+
+def reset_engine(url: str | None = None):
+    """Used by tests to point to a different DB."""
+    global _engine
+    if url:
+        config.DB_URL = url
+    _engine = None
+
+
+def get_session():
+    with Session(get_engine()) as session:
+        yield session

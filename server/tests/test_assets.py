@@ -1,0 +1,157 @@
+"""Downloads of the resources on first start: checksum, interruptions, resume, atomic rename."""
+import gzip
+import hashlib
+import http.server
+import io
+import json
+import threading
+import zipfile
+
+import pytest
+
+from app import assets, config
+from app.food import search
+
+from .fooddb_helpers import FakeEncoder, build_foods_db
+
+
+class Server:
+    """Local HTTP server: files {name: bytes}; cut = byte after which it closes the connection; range = supports Range."""
+
+    def __init__(self):
+        self.files, self.cut, self.range, self.requests = {}, None, True, []
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                outer.requests.append((self.path, self.headers.get("Range")))
+                data = outer.files.get(self.path.split("?")[0].lstrip("/"))
+                if data is None:
+                    self.send_error(404)
+                    return
+                start = 0
+                rng = self.headers.get("Range")
+                if rng and outer.range:
+                    start = int(rng.split("=")[1].split("-")[0])
+                    if start >= len(data):
+                        self.send_error(416)
+                        return
+                    self.send_response(206)
+                    self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
+                else:
+                    self.send_response(200)
+                body = data[start:]
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                if outer.cut is not None:
+                    body = body[:outer.cut]
+                self.wfile.write(body)
+
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
+
+    def publish(self, name: str, data: bytes, digest: str | None = None):
+        self.files[name] = data
+        self.files[name + ".sha256"] = f"{digest or hashlib.sha256(data).hexdigest()}  {name}\n".encode()
+        return f"{self.url}/{name}"
+
+
+@pytest.fixture()
+def server():
+    s = Server()
+    yield s
+    s.httpd.shutdown()
+
+
+@pytest.fixture()
+def data(tmp_path, monkeypatch):
+    d = tmp_path / "data"
+    d.mkdir()
+    monkeypatch.setattr(config, "DATA_DIR", d)
+    monkeypatch.setattr(config, "FOOD_DB_PATH", "")
+    monkeypatch.setattr(config, "FOOD_DB_SHA256", "")
+    monkeypatch.setattr(search, "get_encoder", lambda model=None: FakeEncoder())
+    for a in assets.ASSETS:
+        a.state = {"status": "idle"}
+    return d
+
+
+def asset(name):
+    return next(a for a in assets.ASSETS if a.name == name)
+
+
+def foods_package(tmp_path) -> bytes:
+    db = build_foods_db(tmp_path / "src-foods.db")
+    return gzip.compress(db.read_bytes())
+
+
+def test_foods_db_download_verify_install(server, data, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", foods_package(tmp_path)))
+    assert asset("foods_db") in assets.pending()
+    assert assets.fetch(asset("foods_db")) is True
+    assert (data / "foods.db").exists()
+    assert sorted(p.name for p in data.iterdir()) == ["foods.db"]           # no .part nor .tmp
+    assert asset("foods_db").state["status"] == "ready" and not assets.pending()
+
+
+def test_wrong_checksum_installs_nothing(server, data, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", foods_package(tmp_path), "0" * 64))
+    assert assets.fetch(asset("foods_db")) is False
+    assert list(data.iterdir()) == []                                         # neither foods.db nor .part
+    st = asset("foods_db").state
+    assert st["status"] == "error" and "checksum" in st["error"]
+
+
+def test_sha256_from_env_wins(server, data, tmp_path, monkeypatch):
+    pkg = foods_package(tmp_path)
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", pkg))
+    monkeypatch.setattr(config, "FOOD_DB_SHA256", "f" * 64)                  # version pinned in .env: different
+    assert assets.fetch(asset("foods_db")) is False and not (data / "foods.db").exists()
+
+
+def test_interrupted_download_then_resume(server, data, tmp_path, monkeypatch):
+    pkg = foods_package(tmp_path)
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", pkg))
+    server.cut = len(pkg) // 2
+    assert assets.fetch(asset("foods_db")) is False
+    assert not (data / "foods.db").exists()
+    part = data / "foods.db.gz.part"
+    assert part.exists() and part.stat().st_size == len(pkg) // 2
+    assert "interrupted" in asset("foods_db").state["error"]
+
+    server.cut = None                                                          # restart: resumes with Range
+    assert assets.fetch(asset("foods_db")) is True
+    assert (data / "foods.db").exists() and not part.exists()
+    assert server.requests[-1] == ("/foods.db.gz", f"bytes={len(pkg) // 2}-")
+
+
+def test_resume_without_range_support_restarts(server, data, tmp_path, monkeypatch):
+    pkg = foods_package(tmp_path)
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", pkg))
+    (data / "foods.db.gz.part").write_bytes(b"spazzatura")
+    server.range = False
+    assert assets.fetch(asset("foods_db")) is True
+
+
+def test_corrupt_package_with_valid_checksum(server, data, monkeypatch):
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", gzip.compress(b"non sono sqlite")))
+    assert assets.fetch(asset("foods_db")) is False
+    assert sorted(p.name for p in data.iterdir()) == ["foods.db.gz.part"]   # neither foods.db nor foods.db.tmp
+
+
+def test_start_respects_config(server, data, tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "FOOD_DB_URL", "")
+    monkeypatch.setattr(config, "AUTO_DOWNLOAD", True)
+    assert assets.start() is False                                             # no URL
+    assert {d["status"] for d in assets.status()} == {"not_configured"}
+    monkeypatch.setattr(config, "FOOD_DB_URL", server.publish("foods.db.gz", foods_package(tmp_path)))
+    monkeypatch.setattr(config, "AUTO_DOWNLOAD", False)
+    assert assets.start() is False                                             # off in .env
+    build_foods_db(data / "foods.db")
+    monkeypatch.setattr(config, "AUTO_DOWNLOAD", True)
+    assert assets.start() is False                                             # already present: no download
+    assert server.requests == []

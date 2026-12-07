@@ -1,0 +1,128 @@
+// Settings: appearance and language, profile (weight, goals), AI models, access, backups, food groups, food database.
+import { html, useState, useEffect, F, useApi, authJson, send, invalidate, notify, fail, ask, getToken, setToken,
+  aiModel, theme, lang, setLang, t, PageHead, Panel, Seg, Dialog, IconBtn } from "../lib.js";
+
+const Row = ({ title, hint, children }) => html`<div class="set-row"><span>${title}${hint && html`<small>${hint}</small>`}</span>${children}</div>`;
+
+function Look() {
+  const saveLang = async (code) => {
+    try { await send("PUT", "/api/language", { language: code }, { refresh: false }); setLang(code); }
+    catch (e) { fail(t("Lingua non salvata"), e); }
+  };
+  return html`<${Panel} title=${t("Aspetto e lingua")}><div class="pad set-rows">
+    <${Row} title=${t("Tema")} hint=${t("«Sistema» segue l'impostazione del dispositivo.")}><${Seg} value=${theme.value} onChange=${(v) => (theme.value = v)} label=${t("Tema")} options=${[["system", t("Sistema")], ["light", t("Chiaro")], ["dark", t("Scuro")]]} /><//>
+    <${Row} title=${t("Lingua")} hint=${t("Dell'interfaccia e delle risposte dell'IA: nomi degli alimenti, descrizioni delle foto, report settimanali.")}>
+      <${Seg} value=${lang} onChange=${saveLang} label=${t("Lingua")} options=${[["en", "English"], ["it", "Italiano"]]} /><//>
+  </div><//>`;
+}
+
+function Profile() {
+  const r = useApi("/api/profile");
+  const [val, setVal] = useState(null);
+  const cur = val ?? (r.data?.weight_kg != null ? String(r.data.weight_kg) : "");
+  const save = async () => {
+    const v = cur.trim() === "" ? null : Number(cur.replace(",", "."));
+    if (v != null && !(v >= 25 && v <= 400)) { notify(t("Peso non valido"), true); return; }
+    try { await send("PUT", "/api/profile", { weight_kg: v }); setVal(null); notify(v == null ? t("Peso rimosso") : t("Peso aggiornato")); }
+    catch (e) { fail(t("Peso non salvato"), e); }
+  };
+  return html`<${Panel} title=${t("Profilo")}><div class="pad set-rows">
+    <${Row} title=${t("Peso")} hint=${t("Per le proteine in g/kg e per l'andamento del peso nel punteggio. Aggiornalo quando ti pesi.")}>
+      <span class="qty"><input class="field numin" style="border-color:var(--rule)" type="number" step="0.1" min="25" max="400" placeholder="–" value=${cur} onInput=${(e) => setVal(e.target.value)}
+        onChange=${save} onKeyDown=${(e) => e.key === "Enter" && e.target.blur()} aria-label=${t("Peso")} /> <span class="u">kg</span></span><//>
+    <${Row} title=${t("Obiettivi nutrizionali")} hint=${t("Calorie, proteine, carboidrati, grassi e fibre.")}><a class="btn sm" href="#/">${t("Apri nel Registro")}</a><//>
+  </div><//>`;
+}
+
+const modelOpt = (m) => html`<option value=${m.id} disabled=${!m.available}>${m.label || m.id}${m.available ? "" : ` — ${m.problem}`}</option>`;
+function Models() {
+  const [ai, setAi] = useState(null);
+  const loadAi = () => authJson("/api/ai-models").then(setAi);
+  useEffect(() => { if (getToken()) loadAi().catch(() => {}); }, []);
+  const saveAi = async (k, v) => { try { const out = await send("PUT", "/api/ai-models", { [k]: v }, { refresh: false }); setAi(out); if (k === "model") aiModel.value = v; notify(t("Modello aggiornato")); } catch (e) { fail(t("Modello non salvato"), e); } };
+  const load = html`<button class="btn sm" onClick=${() => loadAi().catch((e) => fail(t("Modelli non caricati"), e))}>${t("Carica i modelli")}</button>`;
+  return html`<${Panel} title=${t("Modelli IA")}><div class="pad set-rows">
+    <${Row} title=${t("Modello")} hint=${t("Per l'analisi dei pasti, i report settimanali, i gruppi alimentari e le fibre.")}>
+      ${ai ? html`<select class="field" value=${ai.model} onChange=${(e) => saveAi("model", e.target.value)}>${ai.models.map(modelOpt)}</select>` : load}<//>
+    <${Row} title=${t("Modello per le foto dei pasti")} hint=${t("Descrive la foto in testo (alimenti e grammi stimati); poi l'analisi prosegue con il modello sopra. Solo modelli che leggono le immagini: Gemini o Claude con abbonamento.")}>
+      ${ai ? html`<select class="field" value=${ai.photo_model} onChange=${(e) => saveAi("photo_model", e.target.value)}>${ai.photo_models.map(modelOpt)}</select>` : load}<//>
+    <p class="note">${t("Chiavi e modelli si configurano nel file .env (GEMINI_API_KEY, ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN) o in data/models.json. Testi, foto e audio dei pasti vengono inviati al provider scelto.")}</p>
+  </div><//>`;
+}
+
+function Access() {
+  const [dlg, setDlg] = useState(false), [tok, setTok] = useState(""), cur = getToken();
+  return html`<${Panel} title=${t("Accesso")}><div class="pad set-rows">
+    <${Row} title=${t("Token del server")} hint=${t("Serve per modificare i dati da questo browser. Resta salvato solo qui.")}>
+      <span style="display:flex;gap:8px;align-items:center"><span class="mono muted">${cur ? `••••••••${cur.slice(-4)}` : t("non impostato")}</span><button class="btn sm" onClick=${() => setDlg(true)}>${cur ? t("Cambia") : t("Imposta")}</button>
+        ${cur && html`<button class="btn sm" onClick=${() => { setToken(""); notify(t("Token dimenticato su questo browser")); setTok(" "); setTok(""); }}>${t("Dimentica")}</button>`}</span><//>
+  </div>
+  ${dlg && html`<${Dialog} title=${t("Token del server")} onClose=${() => setDlg(false)} onSubmit=${() => { setToken(tok.trim()); setDlg(false); setTok(""); notify(t("Token salvato in questo browser")); }}>
+    <label>${t("Token")} <input class="field" type="password" value=${tok} onInput=${(e) => setTok(e.target.value)} required autocomplete="off" autoFocus /></label>
+    <p class="note">${t("È il valore di APP_TOKEN nel file .env del server.")}</p>
+    <div class="actions"><button type="button" class="btn" onClick=${() => setDlg(false)}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`}<//>`;
+}
+
+const TAG = { "before-restore": () => t("prima del ripristino") };
+function Backups() {
+  const r = useApi("/api/backups", { auth: true });
+  const [busy, setBusy] = useState(false), [restore, setRestore] = useState(null), [word, setWord] = useState(""), [fresh, setFresh] = useState(null), [working, setWorking] = useState(false);
+  const W = t("RIPRISTINA");
+  const fmt = (iso) => `${F.shortY.format(new Date(iso))} ${F.time.format(new Date(iso))}`;
+  const when = (b) => (b.created ? fmt(b.created) : b.name);
+  const label = (b) => { const tag = b.name.replace(/^libremeal-\d{8}-\d{6}-?|\.db$/g, ""); return TAG[tag]?.() || tag.replace(/-/g, " "); };
+  const now = async () => { setBusy(true); try { const made = await send("POST", "/api/backups", undefined); setFresh(made.name); notify(t("Backup creato ({mb} MB)", { mb: (made.size / 1048576).toFixed(1) })); } catch (e) { fail(t("Backup non riuscito"), e); } finally { setBusy(false); } };
+  const doRestore = async () => {
+    const b = restore; setRestore(null); setWord(""); setWorking(true);
+    try { const out = await send("POST", `/api/backups/${encodeURIComponent(b.name)}/restore`, undefined); setFresh(out.safety_backup); setWorking(false);
+      await ask({ title: t("Backup ripristinato"), cancel: false, text: t("I dati sono tornati com'erano il {when}. Lo stato di prima è salvato nel backup evidenziato («prima del ripristino»): se hai sbagliato, ripristina quello.", { when: when(b) }) });
+    } catch (e) { setWorking(false); fail(t("Ripristino non riuscito, i dati non sono stati toccati"), e); }
+  };
+  return html`<${Panel} title=${t("Backup del database")} right=${html`<button class="btn sm" style="margin-left:auto" disabled=${busy || !r.data} onClick=${now}>${busy ? t("Backup in corso…") : t("Backup adesso")}</button>`}>
+    ${r.error ? html`<div class="empty">${r.error.message}</div>` : !r.data ? html`<div class="empty">${t("Caricamento…")}</div>` : html`
+      <p class="note" style="padding:10px 12px 0">${t("Ogni giorno a mezzanotte, o appena il server si riaccende, una copia in {dir}: uno al giorno per 7 giorni, uno a settimana per 4 settimane e l'ultimo «prima del ripristino».", { dir: r.data.dir })}</p>
+      ${r.data.warning && html`<p class="note" style="padding:6px 12px 0">${r.data.warning}</p>`}
+      ${r.data.backups.length ? html`<table><tbody>${r.data.backups.map((b) => html`<tr class="hov ${b.name === fresh ? "sel" : ""}"><td class="mono">${when(b)}</td>
+        <td class="muted small">${label(b)}${b.restore && html`<br />${t("ripristino del {when}", { when: fmt(b.restore.restored_at) })}`}</td><td class="n mono">${(b.size / 1048576).toFixed(1)} MB</td>
+        <td class="acts"><${IconBtn} icon="restore" tip=${t("Ripristina")} onClick=${() => setRestore(b)} /></td></tr>`)}</tbody></table>` : html`<div class="empty">${t("Ancora nessun backup.")}</div>`}`}
+    ${working && html`<div class="scrim"><div class="dialog"><b>${t("Ripristino in corso… non chiudere la pagina")}</b></div></div>`}
+    ${restore && html`<${Dialog} title=${t("Ripristinare questo backup?")} onClose=${() => { setRestore(null); setWord(""); }} onSubmit=${() => word === W && doRestore()}>
+      <p class="note" style="font-size:.88rem">${t("Tutti i dati tornano com'erano il {when}: quello registrato dopo sparisce. Prima del ripristino il server salva una copia dello stato attuale, per poter tornare indietro.", { when: when(restore) })}</p>
+      <label>${t("Per confermare scrivi")} <code>${W}</code><input class="field" value=${word} onInput=${(e) => setWord(e.target.value.trim())} autocomplete="off" autoFocus /></label>
+      <p class="note">${word === W ? t("✓ Pulsante sbloccato") : word && !W.startsWith(word.toUpperCase()) ? t("Il testo non corrisponde") : word && word !== word.toUpperCase() ? t("Scrivilo in maiuscolo") : ""}</p>
+      <div class="actions"><button type="button" class="btn" onClick=${() => { setRestore(null); setWord(""); }}>${t("Annulla")}</button><button class="btn danger" disabled=${word !== W}>${t("Ripristina")}</button></div><//>`}<//>`;
+}
+
+function Groups() {
+  const r = useApi("/api/food/groups");
+  const st = r.data?.status;
+  useEffect(() => { if (st?.running) { const id = setTimeout(invalidate, 3000); return () => clearTimeout(id); } }, [st?.running, st?.done]);
+  const run = async () => { try { const out = await send("POST", "/api/food/groups/backfill"); notify(out.started ? t("Classificazione avviata") : t("Già in corso")); } catch (e) { fail(t("Non avviata"), e); } };
+  return html`<${Panel} title=${t("Gruppi alimentari")} right=${html`<button class="btn sm" style="margin-left:auto" disabled=${!r.data || st?.running} onClick=${run}>${st?.running ? `${t("In corso…")} ${st.done}/${st.todo}` : t("Classifica adesso")}</button>`}>
+    <div class="pad"><p class="note">${t("Ogni alimento dei pasti ha un gruppo (frutta, verdura, cereali integrali, carne rossa…) per il punteggio e le analisi. L'IA lo assegna analizzando il pasto; quelli senza gruppo si classificano all'avvio del server o da qui.")}</p>
+      ${r.data && html`<p style="margin:8px 0 0">${r.data.missing ? t("{n} alimenti senza gruppo.", { n: r.data.missing }) : t("✓ Tutti gli alimenti hanno un gruppo.")}${st?.error && html` <span style="color:var(--danger)">${t("Ultimo tentativo non riuscito:")} ${st.error}</span>`}</p>`}</div><//>`;
+}
+
+// the food database downloaded on first start: status only, no automatic warning
+const DL_TEXT = { ready: "pronto", not_configured: "download non configurato", idle: "in attesa del riavvio", waiting: "in coda", verifying: "verifica del checksum…", installing: "installazione…" };
+const mb = (b) => `${(b / 1048576).toFixed(0)} MB`;
+function dlText(d) {
+  if (d.status === "downloading") return d.total ? t("download {pct}% ({done} di {total})", { pct: Math.floor((100 * d.done) / d.total), done: mb(d.done), total: mb(d.total) }) : t("download {done}", { done: mb(d.done || 0) });
+  if (d.status === "error") return t("non riuscito: {error}. Si riprova al prossimo riavvio.", { error: d.error });
+  return DL_TEXT[d.status] ? t(DL_TEXT[d.status]) : d.status;
+}
+function Downloads() {
+  const r = useApi("/api/config");
+  const list = r.data?.downloads || [];
+  const busy = list.some((d) => !["ready", "not_configured", "error", "idle"].includes(d.status));
+  useEffect(() => { if (busy) { const id = setTimeout(invalidate, 2000); return () => clearTimeout(id); } }, [busy, r.data]);
+  return html`<${Panel} title=${t("Database alimenti")}><div class="pad set-rows">
+    ${list.map((d) => html`<${Row} title=${t("Stato")} hint=${t("3,16 milioni di alimenti da Open Food Facts e USDA, per la ricerca e l'analisi dei pasti.")}><span class="muted small">${dlText(d)}</span><//>`)}
+    <p class="note">${t("Si scarica da solo al primo avvio del server, se manca (indirizzo in FOOD_DB_URL nel file .env).")}</p>
+  </div><//>`;
+}
+
+export function Settings() {
+  return html`<${PageHead} title=${t("Impostazioni")} />
+    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>`;
+}

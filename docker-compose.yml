@@ -1,0 +1,27 @@
+# LibreMeal: docker compose up -d, then open http://localhost:8080 (the port is HOST_PORT in .env)
+services:
+  libremeal:
+    image: ${LIBREMEAL_IMAGE:-ghcr.io/andreadelorenzis/libremeal}:${LIBREMEAL_TAG:-latest}
+    build:
+      context: ./server
+      args:
+        INSTALL_CLAUDE_CODE: ${INSTALL_CLAUDE_CODE:-false}
+    container_name: ${CONTAINER_NAME:-libremeal}
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8000"
+    volumes:
+      # your data: the database (libremeal.db), models.json and the daily backups
+      - ./data:/data
+      # food database (about 2 GB, downloaded on first start). A Docker volume is fast even on Docker Desktop,
+      # where a folder mounted from Windows or macOS slows searches down a lot. Not personal data: not backed up
+      - food-db:/food-db
+    env_file: .env
+    environment:
+      FOOD_DB_PATH: /food-db/foods.db
+    # to reach local models on the host from the container (e.g. Ollama at http://host.docker.internal:11434)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  food-db:

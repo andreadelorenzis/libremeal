@@ -1,0 +1,161 @@
+"""Meal items given by reference (an id from a search result plus amounts), for API clients such as Health Tracker.
+
+A client gives only the choice (`ref_id`) and the amounts; name, brand and values per 100 g always come from the
+original row:
+- «catalog:<n>»: the personal catalog, read from the DB;
+- food DB id: the rows returned by `search_food` or by the analysis (kept in memory) or, if the server
+  restarted in the meantime, a new search by name;
+- «ai:<...>»: an item that the Gemini analysis did not find in the DB and estimated (kept in memory).
+Without `ref_id`, a client can declare its own estimate by passing the values per 100 g: the item is saved as an
+AI estimate (`source: "ai"`) and the interface flags it.
+"""
+import json
+import threading
+import uuid
+from collections import OrderedDict
+
+from pydantic import BaseModel, Field, model_validator
+from sqlmodel import Session
+
+from ..models import CatalogItem
+from .catalog import catalog_row
+from .groups import DESCRIPTION as FOOD_GROUP_DESCRIPTION
+
+_MAX = 3000
+_rows: "OrderedDict[str, dict]" = OrderedDict()
+_lock = threading.Lock()
+MACROS = ("calories", "protein", "carbs", "fat", "fiber")
+
+
+class ItemRef(BaseModel):
+    ref_id: str | None = Field(None, min_length=1, max_length=80,
+                               description="The exact id of a search_food result or of an analyze_meal_text item "
+                                           "(barcode, FDC id, 'catalog:<n>' or 'ai:<...>'). Leave it out only for your own "
+                                           "estimate when the database lacks the food: then the *_100g values are needed")
+    name: str = Field(min_length=1, max_length=200, description="The name of the result, as returned")
+    amount: float = Field(gt=0, le=100000, description="Amount in `unit` (e.g. 1 for '1 banana', 150 for '150 g')")
+    unit: str = Field("g", min_length=1, max_length=20,
+                      description="Foods: 'g', 'ml' or 'pz' (counted pieces). Supplements: the unit stated (g, mg, capsule...)")
+    amount_g: float = Field(ge=0, le=10000, description="Weight in grams for the math (estimated if the unit is not g/ml)")
+    estimated_amount: bool = Field(False, description="True if amount_g is estimated from pieces or household measures")
+    food_group: str = Field("", description="For database results and estimates (not for the catalog). " + FOOD_GROUP_DESCRIPTION)
+    kind: str = Field("food", description="Only for estimates without ref_id: 'food' or 'supplement'")
+    calories_100g: float | None = Field(None, ge=0, le=1000, description="Only for estimates without ref_id")
+    protein_100g: float | None = Field(None, ge=0, le=100, description="Only for estimates without ref_id")
+    carbs_100g: float | None = Field(None, ge=0, le=100, description="Only for estimates without ref_id")
+    fat_100g: float | None = Field(None, ge=0, le=100, description="Only for estimates without ref_id")
+    fiber_100g: float | None = Field(None, ge=0, le=100, description="Only for estimates without ref_id")
+
+    @model_validator(mode="after")
+    def _estimate_needs_values(self):
+        if self.ref_id is None and self.calories_100g is None:
+            raise ValueError(f"'{self.name}': without ref_id at least calories_100g and the other values per 100 g are needed")
+        return self
+
+
+Items = list[ItemRef]
+
+
+def parse_json_list(v):
+    """Some MCP clients (with an old cached schema) send the list as a JSON string."""
+    if isinstance(v, str) and v.lstrip().startswith("["):
+        try:
+            return json.loads(v)
+        except ValueError:
+            return v
+    return v
+
+
+def _store(row: dict) -> None:
+    _rows[str(row["id"])] = row
+    _rows.move_to_end(str(row["id"]))
+    while len(_rows) > _MAX:
+        _rows.popitem(last=False)
+
+
+def remember(rows: list[dict]) -> None:
+    """Tags the rows returned by a search, to recognize them when the assistant picks them."""
+    with _lock:
+        for r in rows:
+            if r.get("id") and r.get("source") == "db":
+                _store(r)
+
+
+def remember_foods(foods: list[dict]) -> None:
+    """Tags the items of an analysis (already realigned to the DB). AI estimates get an «ai:...» id."""
+    with _lock:
+        for f in foods:
+            if f.get("source") == "catalog":
+                continue                                          # re-read from the catalog
+            if f.get("source") != "db" or not f.get("ref_id"):
+                f["source"], f["ref_id"] = "ai", f"ai:{uuid.uuid4().hex[:10]}"
+            _store({"id": f["ref_id"], "source": f["source"], "kind": f.get("kind") or "food",
+                    "name": f["name"], "brand": f.get("brand") or "", "food_group": f.get("food_group") or None,
+                    **{f"{m}_100g": f.get(f"base_{m}_100g") or 0.0 for m in MACROS}})
+
+
+def _find(session: Session, ref: ItemRef) -> dict | None:
+    if ref.ref_id is None:                                         # estimate declared by the assistant
+        return {"id": None, "source": "ai", "kind": ref.kind if ref.kind in ("food", "supplement") else "food",
+                "name": ref.name, "brand": "", **{f"{m}_100g": getattr(ref, f"{m}_100g") or 0.0 for m in MACROS}}
+    if ref.ref_id.startswith("catalog:"):
+        try:
+            item = session.get(CatalogItem, int(ref.ref_id.split(":", 1)[1]))
+        except ValueError:
+            return None
+        return catalog_row(item) if item else None
+    with _lock:
+        row = _rows.get(ref.ref_id)
+    if row is None and not ref.ref_id.startswith("ai:"):          # server restarted after the search: repeat it
+        from . import enabled
+        if not enabled():
+            return None
+        from .search import search_foods
+        rows, _ = search_foods(ref.name, top_k=10)
+        remember(rows)
+        row = next((r for r in rows if str(r["id"]) == ref.ref_id), None)
+    return row
+
+
+def resolve(session: Session, refs: list[ItemRef]) -> list[dict]:
+    """Items ready for MealItemIn. ValueError if an id matches no result."""
+    from .llm import catalog_unit
+    from .service import MealItemIn, normalize_unit
+    out = []
+    for ref in refs:
+        row = _find(session, ref)
+        if row is None:
+            hint = ("run analyze_meal_text again" if (ref.ref_id or "").startswith("ai:")
+                    else "search it again with search_food and use the returned id")
+            raise ValueError(f"'{ref.name}' (id {ref.ref_id}) is not among the recent results: {hint}")
+        kind = row.get("kind") or "food"
+        unit = ref.unit.strip()
+        if kind == "supplement" and row["source"] == "catalog":
+            unit = catalog_unit(unit, row.get("default_unit"))
+        item = {
+            "kind": kind, "source": row["source"], "ref_id": None if row["source"] == "ai" else str(row["id"]),
+            "name": row["name"], "brand": row.get("brand") or "",
+            "amount": ref.amount, "unit": unit, "amount_g": ref.amount_g, "estimated_amount": ref.estimated_amount,
+            "food_group": row.get("food_group") or ref.food_group,
+            **{f"base_{m}_100g": row.get(f"{m}_100g") or 0.0 for m in MACROS},
+        }
+        normalize_unit(item)
+        out.append(MealItemIn.model_validate(item).model_dump())
+    return out
+
+
+def as_refs(foods: list[dict]) -> list[dict]:
+    """The items of an analysis in the `items` format of the write tools, with the values for information."""
+    out = []
+    for f in foods:
+        kcal = (f.get("base_calories_100g") or 0) * (f.get("amount_g") or 0) / 100
+        out.append({"ref_id": f.get("ref_id"), "name": f["name"], "brand": f.get("brand") or "",
+                    "amount": f["amount"], "unit": f["unit"], "amount_g": f["amount_g"],
+                    "estimated_amount": bool(f.get("estimated_amount")), "food_group": f.get("food_group") or "",
+                    "source": f.get("source"), "kcal": round(kcal), "ai_estimate": f.get("source") == "ai"})
+    return out
+
+
+def describe(items: list[dict]) -> str:
+    """Meal text (raw_text) rebuilt from the items."""
+    return ", ".join(f"{i['name']} {i['amount']:g} {i['unit']}" for i in items)

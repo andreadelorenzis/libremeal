@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version
+      description: Shown at /api/config, or the image tag.
+      placeholder: 0.1.0
+  - type: dropdown
+    attributes:
+      label: Where it runs
+      options: [Linux, macOS, Windows, Raspberry Pi, Other]
+  - type: input
+    attributes:
+      label: AI model
+      placeholder: Gemini, Claude, Ollama qwen3-vl:8b...
+  - type: textarea
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs --tail 100` (remove any key or token).
+      render: text

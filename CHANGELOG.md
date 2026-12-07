@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to LibreMeal. Versions follow [semantic versioning](https://semver.org).
+
+## [0.1.0] - unreleased
+
+First release as a standalone app, extracted from the Meals section of
+[Health Tracker](https://github.com/andreadelorenzis/health_tracker).
+
+- Meals from text, voice or a photo, several meals in one sentence, reviewed before saving.
+- Local food database: 3.16 million foods from Open Food Facts and USDA FoodData Central, hybrid search.
+- Your foods and supplements, saved meals, one-tap logging.
+- Insights: weekly diet score, averages against goals, trends, most frequent foods, supplement consistency.
+- Weekly nutrition report written by the AI in a single call.
+- AI models: Gemini, Claude (API or subscription through Claude Code), OpenAI-compatible servers; a separate model for photos.
+- English and Italian, for the interface and the AI's answers.
+- Weight as a single field in Settings, with a daily history for the score.
+- One-command installers for Linux, macOS and Windows; multi-arch Docker image (amd64, arm64).
+- `scripts/import_health_tracker.py` to move your data from Health Tracker.
