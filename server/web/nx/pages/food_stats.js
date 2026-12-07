@@ -29,7 +29,7 @@ function ScorePanel() {
         <div class="muted small">${tn(w.logged_days, "{n} giorno registrato", "{n} giorni registrati")} · ${t("voto = metà sano + metà obiettivo")}</div></div>
       <div class="spark-wrap"><${Spark} data=${d.weeks.map((x) => ({ key: x.week_start, v: x.total, label: x.label }))} selected=${w.week_start} onPick=${(k) => d.weeks.find((x) => x.week_start === k)?.total != null && setSel(k)} height=${86} unit="/100" /></div>
     </div>
-    <details class="more"><summary>${t("Dettaglio dei punti")}</summary><div class="pad" style="display:grid;gap:12px">
+    <details class="more"><summary>${t("Dettaglio dei punti")}</summary><div class="pad" style="display:grid;grid-template-columns:minmax(0,1fr);gap:12px">
       ${w.health && html`<div><div class="lab-up">${t("Alimentazione sana · 10 componenti, quantità per 1000 kcal")}</div>${comps(w.health.components)}</div>`}
       ${w.goal && html`<div><div class="lab-up">${t("Obiettivo")} · ${GOAL_LABEL[d.goal] || d.goal}</div>${comps(w.goal.components || [])}${w.goal.note && html`<p class="note">${w.goal.note}</p>`}</div>`}
       <p class="note">${t("Criteri dall'Healthy Eating Index 2020, dall'AHEI-2010 e dal DQI-I; proteine e andamento del peso secondo le raccomandazioni per lo sport (ISSN, Helms 2014, Morton 2018, Iraki 2019). Contano solo grammi per gruppo alimentare e valori nutrizionali. Tipo di obiettivo e calorie si impostano negli obiettivi, nel Registro.")}</p>

@@ -201,7 +201,7 @@ function Cmd() {
   useEffect(() => { resume(); }, []);
   // the height follows the text also when it is not typed (photo, dictation, text restored after a reload)
   useEffect(() => { const el = area.current; if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; } }, [text.value]);
-  return html`<div style="display:grid;gap:8px">
+  return html`<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
     ${!enabled && cfg.value && html`<div class="notice">${foodDbNotice(cfg.value)}</div>`}
     <form class="cmd" onSubmit=${(e) => { e.preventDefault(); analyze(); }}>
       <span class="key">/</span>
