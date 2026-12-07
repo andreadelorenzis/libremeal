@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LibreMeal demo</title>
+  <meta name="description" content="Try LibreMeal in your browser: the real app with example data. Nothing is saved.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#51cf66">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="nx/app.css">
+  <!-- the app is the same as server/web (copied to demo/nx at deploy); mock.js answers its requests in the browser -->
+  <script src="mock.js"></script>
+  <script type="importmap">
+  { "imports": {
+      "preact": "./nx/vendor/preact.js",
+      "preact/hooks": "./nx/vendor/hooks.js",
+      "@preact/signals-core": "./nx/vendor/signals-core.js",
+      "@preact/signals": "./nx/vendor/signals.js",
+      "htm": "./nx/vendor/htm.js",
+      "sortablejs": "./nx/vendor/sortable.js"
+  } }
+  </script>
+  <style>
+    /* shown only when the demo is opened on its own page, not inside the landing page's phone */
+    .demo-bar { display: none; align-items: center; gap: 10px; padding: 7px 14px; font: 500 13px/1.3 "IBM Plex Sans", system-ui, sans-serif;
+      background: #12171d; color: #cfd8d2; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .demo-bar a { color: #8ce99a; }
+    .demo-bar .sp { flex: 1; }
+    html.standalone .demo-bar { display: flex; }
+  </style>
+  <script>if (window.top === window) document.documentElement.classList.add("standalone");</script>
+</head>
+<body>
+  <div class="demo-bar"><b>Demo</b><span>example data, nothing is saved: reload to start over</span><span class="sp"></span><a href="../#install">Install LibreMeal</a></div>
+  <div id="nx-app"></div>
+  <script type="module" src="nx/main.js"></script>
+</body>
+</html>

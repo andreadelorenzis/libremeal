@@ -1,0 +1,196 @@
+{
+ "query": "pizza margherita last night, oats with a banana and milk this morning",
+ "steps": [
+  {
+   "icon": "✂️",
+   "text": "Splitting the text into single meals",
+   "level": "info",
+   "t": 0.0
+  },
+  {
+   "icon": "🍽️",
+   "text": "2 meals: dinner, breakfast",
+   "level": "info",
+   "t": 0.9
+  },
+  {
+   "icon": "🧠",
+   "text": "dinner: Analyzing “pizza margherita” with gemini-3.5-flash-lite",
+   "level": "info",
+   "t": 0.9
+  },
+  {
+   "icon": "🧠",
+   "text": "breakfast: Analyzing “oats with a banana and milk” with gemini-3.5-flash-lite",
+   "level": "info",
+   "t": 0.9
+  },
+  {
+   "icon": "🔎",
+   "text": "dinner: Searching “pizza margherita”",
+   "level": "info",
+   "t": 2.0
+  },
+  {
+   "icon": "🔎",
+   "text": "breakfast: Searching “oat flakes”",
+   "level": "info",
+   "t": 2.0
+  },
+  {
+   "icon": "📊",
+   "text": "breakfast: 3 database results in 2.3s · best: Oat flakes · bona vita",
+   "level": "info",
+   "t": 4.3
+  },
+  {
+   "icon": "🔎",
+   "text": "breakfast: Searching “banana”",
+   "level": "info",
+   "t": 4.3
+  },
+  {
+   "icon": "📊",
+   "text": "dinner: 3 database results in 2.4s · best: Pizza Margherita · Schär",
+   "level": "info",
+   "t": 4.38
+  },
+  {
+   "icon": "📊",
+   "text": "breakfast: 3 database results in 0.2s · best: Banana · Tesco",
+   "level": "info",
+   "t": 4.5
+  },
+  {
+   "icon": "🔎",
+   "text": "breakfast: Searching “semi-skimmed milk”",
+   "level": "info",
+   "t": 4.5
+  },
+  {
+   "icon": "📊",
+   "text": "breakfast: 3 database results in 0.4s · best: SEMI SKIMMED MILK · TESCO",
+   "level": "info",
+   "t": 4.87
+  },
+  {
+   "icon": "🧮",
+   "text": "dinner: Computed the values of 1 items",
+   "level": "info",
+   "t": 5.49
+  },
+  {
+   "icon": "🧮",
+   "text": "breakfast: Computed the values of 3 items",
+   "level": "info",
+   "t": 6.87
+  }
+ ],
+ "result": {
+  "meals": [
+   {
+    "meal_type": "cena",
+    "eaten_at": "2026-12-06T21:00",
+    "text": "pizza margherita",
+    "foods": [
+     {
+      "ref_id": "8002330009618",
+      "source": "db",
+      "kind": "food",
+      "name": "Pizza Margherita",
+      "brand": "Esselunga",
+      "amount": 330,
+      "unit": "g",
+      "amount_g": 330,
+      "estimated_amount": true,
+      "food_group": "cereali_raffinati",
+      "base_calories_100g": 214.0,
+      "base_protein_100g": 9.6,
+      "base_carbs_100g": 31.0,
+      "base_fat_100g": 5.5,
+      "base_fiber_100g": 1.0,
+      "final_calories": 706.2,
+      "final_protein": 31.68,
+      "final_carbs": 102.3,
+      "final_fat": 18.15,
+      "final_fiber": 3.3
+     }
+    ]
+   },
+   {
+    "meal_type": "colazione",
+    "eaten_at": "2026-12-07T08:00",
+    "text": "oats with a banana and milk",
+    "foods": [
+     {
+      "ref_id": "8595564516316",
+      "source": "db",
+      "kind": "food",
+      "name": "Oat flakes",
+      "brand": "bona vita",
+      "amount": 50,
+      "unit": "g",
+      "amount_g": 50,
+      "estimated_amount": true,
+      "food_group": "cereali_integrali",
+      "base_calories_100g": 364.0,
+      "base_protein_100g": 12.0,
+      "base_carbs_100g": 62.0,
+      "base_fat_100g": 5.7,
+      "base_fiber_100g": 8.5,
+      "final_calories": 182.0,
+      "final_protein": 6.0,
+      "final_carbs": 31.0,
+      "final_fat": 2.85,
+      "final_fiber": 4.25
+     },
+     {
+      "ref_id": "01129441",
+      "source": "db",
+      "kind": "food",
+      "name": "Banana",
+      "brand": "fairtrade",
+      "amount": 1,
+      "unit": "pz",
+      "amount_g": 120,
+      "estimated_amount": true,
+      "food_group": "frutta",
+      "base_calories_100g": 89.0,
+      "base_protein_100g": 1.1,
+      "base_carbs_100g": 23.0,
+      "base_fat_100g": 0.3,
+      "base_fiber_100g": 2.6,
+      "final_calories": 106.8,
+      "final_protein": 1.32,
+      "final_carbs": 27.6,
+      "final_fat": 0.36,
+      "final_fiber": 3.12
+     },
+     {
+      "ref_id": "5000436589457",
+      "source": "db",
+      "kind": "food",
+      "name": "SEMI SKIMMED MILK",
+      "brand": "TESCO",
+      "amount": 200,
+      "unit": "ml",
+      "amount_g": 200,
+      "estimated_amount": true,
+      "food_group": "latticini",
+      "base_calories_100g": 50.0,
+      "base_protein_100g": 3.6,
+      "base_carbs_100g": 4.8,
+      "base_fat_100g": 1.8,
+      "base_fiber_100g": 0.0,
+      "final_calories": 100.0,
+      "final_protein": 7.2,
+      "final_carbs": 9.6,
+      "final_fat": 3.6,
+      "final_fiber": 0.0
+     }
+    ]
+   }
+  ],
+  "t": 6.87
+ }
+}

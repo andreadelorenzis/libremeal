@@ -7,13 +7,13 @@
   document.documentElement.classList.add("js");
 
   // ---- hero demo -------------------------------------------------------------------------------------------------
-  // Values are real per-100 g numbers scaled to the grams, the same way the app computes them.
+  // The same foods and numbers as the live demo's recorded analysis (site/demo/analysis.json).
   const SENTENCE = "pizza margherita last night, oats with a banana and milk this morning";
   const MEALS = [
-    { type: "Dinner", when: "yesterday · 20:30", color: "var(--protein)",
-      items: [["Pizza margherita", "330 g"]], kcal: 891, p: 36, c: 110, f: 33 },
+    { type: "Dinner", when: "yesterday · 21:00", color: "var(--protein)",
+      items: [["Pizza margherita", "330 g"]], kcal: 706, p: 32, c: 102, f: 18 },
     { type: "Breakfast", when: "today · 08:00", color: "var(--carbs)",
-      items: [["Oat flakes", "50 g"], ["Banana", "1 · 120 g"], ["Semi-skimmed milk", "200 ml"]], kcal: 389, p: 15, c: 67, f: 7 },
+      items: [["Oat flakes", "50 g"], ["Banana", "1 · 120 g"], ["Semi-skimmed milk", "200 ml"]], kcal: 389, p: 15, c: 68, f: 7 },
   ];
   const STEPS = ["2 meals found: dinner yesterday, breakfast today", "Searching 3.16M foods on this machine",
                  "Matched 4 foods, grams estimated", "Nutrition computed from per-100 g data"];
@@ -109,6 +109,24 @@
   }
 
   if (reduced) finalState(); else loop();
+
+  // ---- live demo: the iframe is created on click, so the landing page stays light ----
+  const phone = $("[data-phone]");
+  $("[data-play]")?.addEventListener("click", () => {
+    if (innerWidth < 480) { location.href = "demo/"; return; }     // a phone inside a phone is too small: full screen
+    phone.classList.add("loading");
+    const frame = document.createElement("iframe");
+    frame.src = "demo/";
+    frame.title = "LibreMeal live demo";
+    frame.style.opacity = "0";                                          // hidden behind the poster until it has loaded
+    frame.addEventListener("load", () => {
+      $$(".poster, .play", phone).forEach((el) => { el.hidden = true; });   // never move the iframe: that reloads it
+      frame.style.opacity = "";
+      phone.classList.remove("loading");
+      frame.focus();
+    }, { once: true });
+    $(".phone-screen", phone).prepend(frame);
+  });
 
   // ---- install tabs ----------------------------------------------------------------------------------------------
   const tabs = $$('[role="tab"]');

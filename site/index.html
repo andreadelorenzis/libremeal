@@ -27,6 +27,7 @@
 <header class="nav">
   <a class="logo" href="#top" aria-label="LibreMeal home"><img src="icon.svg" alt="" width="28" height="28"> LibreMeal</a>
   <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
     <a href="#features">Features</a>
     <a href="#ai">AI</a>
     <a href="#install">Install</a>
@@ -44,7 +45,7 @@
         works out grams, calories and macros, and keeps your diary where it belongs: at home.</p>
       <div class="cta">
         <a class="btn primary" href="#install">Install in one command</a>
-        <a class="btn" href="https://github.com/andreadelorenzis/libremeal">View on GitHub</a>
+        <a class="btn" href="#demo">Try the demo</a>
       </div>
     </div>
 
@@ -56,6 +57,33 @@
       </div>
       <ol class="steps" data-steps aria-live="polite"></ol>
       <div class="meals" data-meals></div>
+    </div>
+  </section>
+
+  <section class="try" id="demo">
+    <div class="try-copy">
+      <p class="eyebrow">Live demo</p>
+      <h2>Try it right here.</h2>
+      <p>The real app with eight weeks of example meals, running in your browser. The sentence is already in the bar:
+        press <b>Analyze</b> and watch it find the foods, then save, edit or delete whatever you like.</p>
+      <ul class="ticks">
+        <li>The analysis replays a real run: real database searches, real numbers.</li>
+        <li>Look around <b>Insights</b> for the diet score and trends.</li>
+        <li>Nothing is sent anywhere. Reload to start over.</li>
+      </ul>
+      <p class="note">It loads only when you start it. <a href="demo/" target="_blank" rel="noopener">Open it full-screen</a>.</p>
+    </div>
+    <div class="phone" data-phone>
+      <div class="phone-screen">
+        <picture class="poster">
+          <source media="(prefers-color-scheme: light)" srcset="assets/screenshots/mobile-log.png">
+          <img src="assets/screenshots/mobile-log-dark.png" alt="" loading="lazy">
+        </picture>
+        <button class="play" data-play aria-label="Start the live demo">
+          <span class="play-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></span>
+          <span>Start the demo</span>
+        </button>
+      </div>
     </div>
   </section>
 

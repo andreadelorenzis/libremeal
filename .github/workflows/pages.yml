@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "server/web/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -29,9 +29,13 @@ jobs:
           mkdir -p site/assets && cp -r docs/screenshots docs/brand site/assets/
           cp server/web/icon.svg server/web/apple-touch-icon.png site/
           mkdir -p site/fonts && cp server/web/nx/fonts/*-latin.woff2 site/fonts/
+          # live demo: the real app (server/web) with site/demo/mock.js answering its requests
+          cp -r server/web/nx site/demo/nx && cp server/web/icon.svg site/demo/
+          # the same layout as the local preview (site/dev/nginx.conf), which is not published
+          mkdir -p _site && cp -r site/. _site/ && rm -r _site/dev
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

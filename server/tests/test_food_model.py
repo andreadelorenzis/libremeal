@@ -57,7 +57,7 @@ def test_tool_call_then_json_answer(fake):
     tool_msg = p.calls[1]["messages"][-1]
     assert tool_msg.role == "tool" and tool_msg.result["results"][0]["id"] == "123"
     assert p.calls[0]["tools"] == ["search_food_db"] and p.calls[0]["schema"]["properties"]["foods"]
-    assert any("Cerco «banana»" in s for s in steps)
+    assert any("Searching “banana”" in s for s in steps)
 
 
 def test_text_without_json_forces_the_final_answer_without_tools(fake):

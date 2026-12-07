@@ -121,28 +121,31 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
         reuse = cache.get(key) or [r for r in seen.values()
                                    if key in (r["name"].casefold(), f"{r.get('brand') or ''} {r['name']}".strip().casefold())]
         if reuse:
-            emit("♻️", f"«{food_name}» già cercato: riuso i risultati")
+            emit("♻️", tr(f"“{food_name}” already searched: reusing the results", f"«{food_name}» già cercato: riuso i risultati"))
             return reuse
-        emit("🔎", f"Cerco «{food_name}»")
+        emit("🔎", tr(f"Searching “{food_name}”", f"Cerco «{food_name}»"))
         try:
             with Session(get_engine()) as s:
                 catalog = search_catalog(s, food_name)
             if catalog:
-                emit("📒", f"Catalogo personale: {', '.join(c['name'] for c in catalog)}")
+                names = ", ".join(c["name"] for c in catalog)
+                emit("📒", tr(f"Your foods: {names}", f"Catalogo personale: {names}"))
             t0 = time.monotonic()
             rows, errors = search_foods(food_name, top_k=3)
             for err in errors:
-                emit("❌", f"Shard {err}", "error")
+                emit("❌", tr(f"Database shard {err}", f"Shard {err}"), "error")
             results = catalog + rows
             top = results[0] if results else None
-            top_label = f"{top['name']}{' · ' + top['brand'] if top.get('brand') else ''}" if top else "nessuno"
-            emit("📊", f"{len(rows)} risultati dal DB in {time.monotonic() - t0:.1f}s · migliore: {top_label}")
+            top_label = f"{top['name']}{' · ' + top['brand'] if top.get('brand') else ''}" if top else tr("none", "nessuno")
+            secs = f"{time.monotonic() - t0:.1f}"
+            emit("📊", tr(f"{len(rows)} database results in {secs}s · best: {top_label}",
+                         f"{len(rows)} risultati dal DB in {secs}s · migliore: {top_label}"))
             cache[key] = results
             remember(rows)
             seen.update({r["id"]: r for r in results})
             return results
         except Exception as e:
-            emit("❌", f"Errore DB: {e}", "error")
+            emit("❌", tr(f"Database error: {e}", f"Errore DB: {e}"), "error")
             return [{"error": str(e)}]
 
     emit("🧠", tr(f"Analyzing “{text}” with {model.label()}", f"Analizzo «{text}» con {model.label()}"))

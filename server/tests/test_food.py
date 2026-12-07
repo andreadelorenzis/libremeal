@@ -72,7 +72,7 @@ def test_analyze_split_divides_meals_and_fills_times(client, food_on, monkeypatc
     assert meals[0]["eaten_at"] == f"{yesterday}T08:00" and meals[2]["eaten_at"] == f"{yesterday}T21:00"
     assert meals[1]["eaten_at"] == f"{now.date().isoformat()}T17:15"                     # absurd date: today
     assert meals[2]["foods"][0]["name"] == "pizza"
-    assert any(e.get("text", "").startswith("cena: Cerco") for e in events)
+    assert any(e.get("text", "").startswith("dinner: Cerco") for e in events)   # steps labelled with the meal name
 
 
 def test_split_falls_back_to_one_meal_now(monkeypatch):

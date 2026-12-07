@@ -42,6 +42,19 @@ Both run on every push and pull request.
 - **Server messages**: `tr("English", "Italiano")` in `server/app`.
 - **AI answers**: prompts are in English and say which language to answer in, so a new language needs no prompt changes.
 
+## Landing page and demo
+
+`site/` is the website, published on GitHub Pages by `.github/workflows/pages.yml`. To preview it with the
+screenshots, fonts and the live demo in place:
+
+```bash
+docker compose -f site/dev/compose.yml up -d      # http://localhost:8099, changes show up on reload
+```
+
+The demo (`site/demo`) is the real app from `server/web` with `mock.js` answering its requests in the browser. Its
+data comes from a server filled with `scripts/seed_demo.py`: `scripts/demo/record.py` records the pages' answers
+and `scripts/demo/analysis.py` records the analysis that **Analyze** replays.
+
 ## Pull requests
 
 - Keep them focused: one change per pull request, with a test when it fixes a bug.

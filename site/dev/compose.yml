@@ -1,0 +1,11 @@
+# Landing page and demo on http://localhost:8099 (docker compose -f site/dev/compose.yml up -d)
+services:
+  site:
+    image: nginx:alpine
+    container_name: libremeal-site
+    ports:
+      - "${SITE_PORT:-8099}:80"
+    volumes:
+      - ../..:/repo:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped

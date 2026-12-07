@@ -144,6 +144,36 @@ h1 { text-wrap: balance; font-size: clamp(38px, 4.6vw, 58px); font-weight: 600; 
 .demo.fade > * { transition: opacity .5s; opacity: 0; }
 @keyframes in { to { opacity: 1; transform: none; } }
 
+/* live demo: a phone that loads the real app (demo/) only when asked */
+.try { display: grid; grid-template-columns: 1fr auto; gap: 64px; align-items: center; }
+.try-copy p { color: var(--muted); }
+.try-copy p b { color: var(--ink); }
+.phone {
+  width: 412px; height: 840px; padding: 11px; border-radius: 58px; position: relative;
+  background: linear-gradient(145deg, #2a3038, #0b0e11); box-shadow: var(--shadow), inset 0 0 0 2px rgba(255,255,255,.08);
+}
+.phone::before {     /* the camera island */
+  content: ""; position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: 112px; height: 30px;
+  border-radius: 20px; background: #000; z-index: 2; pointer-events: none;
+}
+.phone-screen { width: 100%; height: 100%; border-radius: 47px; overflow: hidden; position: relative; background: var(--bg2); }
+.phone-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; padding-top: 44px; background: var(--bg2); transition: opacity .3s; }
+.poster { position: absolute; inset: 0; }
+.poster[hidden], .play[hidden] { display: none; }
+.poster img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; padding-top: 44px; filter: saturate(.9); }
+.play {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  border: 0; cursor: pointer; font: 600 17px var(--sans); color: #fff;
+  background: radial-gradient(circle at 50% 50%, rgba(13,17,21,.35), rgba(13,17,21,.72));
+}
+.play-ico {
+  width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; color: #06120a; padding-left: 4px;
+  background: linear-gradient(135deg, var(--green-deep), #8ce99a); box-shadow: 0 0 0 10px rgba(81,207,102,.18);
+  transition: transform .2s;
+}
+.play:hover .play-ico, .play:focus-visible .play-ico { transform: scale(1.08); }
+.phone.loading .play span:last-child::after { content: "…"; }
+
 /* three ways */
 .ways h2 { max-width: 720px; }
 .cards3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 32px; }
@@ -225,7 +255,8 @@ footer img { vertical-align: -3px; }
 .js .reveal.seen { opacity: 1; transform: none; }
 
 @media (max-width: 960px) {
-  .hero, .split { grid-template-columns: 1fr; gap: 40px; }
+  .hero, .split, .try { grid-template-columns: 1fr; gap: 40px; }
+  .phone { margin: 0 auto; }
   .split.reverse > div { order: 0; }
   .cards3 { grid-template-columns: 1fr; }
   .providers { grid-template-columns: 1fr 1fr; }
@@ -233,6 +264,8 @@ footer img { vertical-align: -3px; }
 }
 @media (max-width: 640px) {
   body { font-size: 16px; }
+  .phone { width: 100%; max-width: 360px; height: 640px; border-radius: 46px; }
+  .phone-screen { border-radius: 36px; }
   .nav nav a:not(.gh) { display: none; }
   .demo { min-height: 500px; padding: 14px; }
   .kbd { display: none; }

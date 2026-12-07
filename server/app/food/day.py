@@ -171,5 +171,5 @@ def analyze_parts(texts: list[str], emit: Emit, labels: list[str] | None = None)
 def plan_meals(text: str, emit: Emit, now: datetime | None = None) -> list[dict]:
     """Free text → [{meal_type, eaten_at (local ISO), text, foods}]."""
     parts = split_meals(text, emit, now)
-    foods = analyze_parts([p["text"] for p in parts], emit, [p["meal_type"] for p in parts])
+    foods = analyze_parts([p["text"] for p in parts], emit, [meal_name(p["meal_type"]) for p in parts])
     return [{**p, "eaten_at": p["eaten_at"].isoformat(timespec="minutes"), "foods": f} for p, f in zip(parts, foods)]
