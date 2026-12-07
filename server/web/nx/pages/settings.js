@@ -124,7 +124,16 @@ function Downloads() {
   </div><//>`;
 }
 
+// the running version, useful when reporting a problem; release builds link to their notes
+function Version() {
+  const v = useApi("/api/config").data?.version;
+  if (!v) return null;
+  const notes = v === "dev" ? "https://github.com/andreadelorenzis/libremeal/blob/main/CHANGELOG.md" : `https://github.com/andreadelorenzis/libremeal/releases/tag/v${v}`;
+  return html`<p class="muted small" style="text-align:center;margin:18px 0 4px">LibreMeal ${v} · <a href=${notes} target="_blank" rel="noopener">${t("Novità")}</a></p>`;
+}
+
 export function Settings() {
   return html`<${PageHead} title=${t("Impostazioni")} />
-    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>`;
+    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>
+    <${Version} />`;
 }

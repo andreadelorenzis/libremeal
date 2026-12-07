@@ -4,6 +4,8 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- Settings shows the running version at the bottom, with a link to its release notes.
+
 ## [0.2.0] - 2026-12-07
 
 - Export the meal diary as CSV from Settings (one row per food or supplement, oldest first, opens in Excel with accents intact). Thanks @ryzetv7505 (#18).

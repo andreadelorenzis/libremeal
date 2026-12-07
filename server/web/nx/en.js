@@ -252,6 +252,7 @@ export const EN = {
   "Porzione abituale": "Usual portion",
   "es. 2": "e.g. 2",
   "es. 50": "e.g. 50",
+  "Novità": "What's new",
   "conversioni, es. 1 capsula ≈ 1 g": "conversions, e.g. 1 capsule ≈ 1 g",
   "Nome, unità e dose restano fissi: ogni registrazione usa la stessa dose. Per le capsule scrivi nelle note quanto pesa una unità («1 capsula ≈ 1 g»).": "Name, unit and dose stay fixed: every log uses the same dose. For capsules, write in the notes how much one weighs (“1 capsule ≈ 1 g”).",
   "L'IA dei pasti cerca qui prima che nel database. Nelle note «1 pz ≈ 118 g» fa capire quanto pesa un pezzo.": "The meal AI looks here before the database. A note like “1 pc ≈ 118 g” tells it how much one piece weighs.",
