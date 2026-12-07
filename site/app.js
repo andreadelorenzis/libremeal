@@ -157,11 +157,11 @@
     setTimeout(() => { b.textContent = "Copy"; b.classList.remove("done"); }, 1800);
   }));
 
-  // ---- GitHub stars (hidden until the API answers) ---------------------------------------------------------------
+  // ---- GitHub stars (shown once the API answers with at least one) ----------------------------------------------
   fetch("https://api.github.com/repos/andreadelorenzis/libremeal")
     .then((r) => (r.ok ? r.json() : null))
     .then((repo) => {
-      if (!repo || typeof repo.stargazers_count !== "number") return;
+      if (!repo || !(repo.stargazers_count > 0)) return;      // no "★ 0" on a brand new repo
       const n = repo.stargazers_count;
       const label = n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n);
       $$("[data-stars]").forEach((s) => { s.textContent = label; s.hidden = false; });
