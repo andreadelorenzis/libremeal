@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy · LibreMeal</title>
+  <meta name="description" content="What LibreMeal and its website collect: nothing. What goes to the AI provider you choose.">
+  <meta name="theme-color" content="#12171d">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://andreadelorenzis.github.io/libremeal/privacy/">
+  <meta property="og:title" content="Privacy · LibreMeal">
+  <meta property="og:description" content="What LibreMeal and its website collect: nothing. What goes to the AI provider you choose.">
+  <meta property="og:image" content="https://andreadelorenzis.github.io/libremeal/assets/brand/social-preview.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<!-- generated from docs/privacy.md by scripts/build_pages.py: edit the Markdown, not this file -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="../" aria-label="LibreMeal home"><img src="../icon.svg" alt="" width="28" height="28"> <span>Libre<b>Meal</b></span></a>
+  <nav aria-label="Sections">
+    <a href="../#demo">Demo</a>
+    <a href="../#get">Install</a>
+    <a class="gh" href="https://github.com/andreadelorenzis/libremeal">GitHub</a>
+  </nav>
+</header>
+<main id="main" class="doc">
+<p class="back"><a href="../">← LibreMeal</a></p>
+<h1 id="privacy">Privacy</h1>
+<p>Short version: <strong>LibreMeal collects nothing.</strong> There is no account, no analytics and no telemetry, in the app or on
+this website. Your diary lives in a file on your own machine.</p>
+<h2 id="the-app">The app</h2>
+<ul>
+<li><strong>Your data stays where you install it.</strong> Meals, your foods, goals, weight and reports are stored in one SQLite
+  file (<code>data/libremeal.db</code>) on your computer, server or phone. Nobody else has a copy, including the author.</li>
+<li><strong>What goes to your AI provider.</strong> To analyze a meal, LibreMeal sends the provider <em>you</em> chose the text you wrote,
+  the photo you took or the voice note you recorded, together with the food database results it found. For the weekly
+  report it sends your weekly numbers (averages, score, frequent foods). Nothing else: no name, no account, no
+  history beyond that. What the provider does with it is in its own terms (for example
+  <a href="https://ai.google.dev/gemini-api/terms">Gemini API</a>, <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>).
+  With a local model (Ollama, LM Studio) nothing leaves your network.</li>
+<li><strong>What it downloads.</strong> The food database, once, from the project's GitHub releases. Searches run on your machine.</li>
+<li><strong>No telemetry.</strong> The app never reports usage, errors or anything else to the author.</li>
+</ul>
+<h2 id="this-website">This website</h2>
+<ul>
+<li>It is a static site hosted on GitHub Pages. It sets no cookies and loads no analytics, fonts or scripts from other
+  sites.</li>
+<li>It asks the GitHub API for the repository's star count. Your browser makes that request, so GitHub sees your IP
+  address, as it does for any visit to GitHub Pages (<a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</li>
+<li>The live demo runs entirely in your browser with example data. What you type in it is not sent anywhere.</li>
+</ul>
+<h2 id="contact">Contact</h2>
+<p>Questions about privacy: <a href="mailto:andreaoffgrid.content@gmail.com">andreaoffgrid.content@gmail.com</a>.</p>
+<p class="back"><a href="https://github.com/andreadelorenzis/libremeal/edit/main/docs/privacy.md">Improve this page on GitHub</a></p>
+</main>
+<footer>
+  <p><img src="../icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="https://github.com/andreadelorenzis/libremeal/blob/main/LICENSE">AGPL-3.0</a>
+    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../privacy/">Privacy</a></p>
+</footer>
+</body>
+</html>

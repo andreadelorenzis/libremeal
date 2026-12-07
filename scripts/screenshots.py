@@ -21,7 +21,7 @@ PAGES = [
     ("settings", "#/settings", True),
 ]
 DARK = ("log", "insights")
-MOBILE_PAGES = [("mobile-log", "#/"), ("mobile-insights", "#/food/stats")]
+MOBILE_PAGES = [("mobile-log", "#/"), ("mobile-my-meals", "#/food/saved"), ("mobile-insights", "#/food/stats")]
 
 
 def settle(page, ms: int = 900):

@@ -55,6 +55,10 @@ The demo (`site/demo`) is the real app from `server/web` with `mock.js` answerin
 data comes from a server filled with `scripts/seed_demo.py`: `scripts/demo/record.py` records the pages' answers
 and `scripts/demo/analysis.py` records the analysis that **Analyze** replays.
 
+The self-hosting guide and the privacy page are written in Markdown (`docs/self-hosting.md`, `docs/privacy.md`).
+After editing them, run `python scripts/build_pages.py` (needs `pip install markdown`) to update `site/self-hosting/`
+and `site/privacy/`; the Pages workflow rebuilds them anyway.
+
 ## Pull requests
 
 - Keep them focused: one change per pull request, with a test when it fixes a bug.

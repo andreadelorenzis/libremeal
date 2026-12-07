@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "server/web/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "docs/self-hosting.md", "docs/privacy.md", "scripts/build_pages.py", "server/web/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - run: |
+          # the guide and the privacy page, from docs/*.md (also committed, for the local preview)
+          pip install markdown && python scripts/build_pages.py
           cp install.sh install.ps1 site/
           mkdir -p site/assets && cp -r docs/screenshots docs/brand site/assets/
           cp server/web/icon.svg server/web/apple-touch-icon.png site/

@@ -15,6 +15,7 @@
 
 **[Website](https://andreadelorenzis.github.io/libremeal/)** ·
 **[Install](#quick-start)** ·
+**[Self-hosting guide](docs/self-hosting.md)** ·
 **[Features](#features)** ·
 **[Changelog](CHANGELOG.md)** ·
 **[Roadmap](#roadmap)**
@@ -81,7 +82,7 @@ my personal health dashboard. It was the part other people asked about, so now i
 
 You need [Docker](https://docs.docker.com/get-docker/). Then one command:
 
-**Linux / macOS**
+**Linux / macOS / Raspberry Pi**
 ```bash
 curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
 ```
@@ -95,6 +96,9 @@ The script creates a `libremeal` folder in your home, generates an access token,
 [Gemini key](https://aistudio.google.com/apikey), starts the container and prints the address
 (`http://localhost:8080` unless the port is taken). The food database (about 1.2 GB) downloads in the background
 on first start. **To update, run the same command again**: your settings and data are kept.
+
+Using it from your phone, backups, every setting and troubleshooting: the
+**[self-hosting guide](docs/self-hosting.md)** (also [on the website](https://andreadelorenzis.github.io/libremeal/self-hosting/)).
 
 <details>
 <summary><b>Docker Compose or docker run, by hand</b></summary>
@@ -168,8 +172,8 @@ Usage is at the top of the script.
 | When (dates are guesses) | What |
 |---|---|
 | ✅ Dec 2026 | v0.1: standalone app, installers, English and Italian, import from Health Tracker |
-| Early 2027 | Barcode scanning with the phone camera |
-| 2027 | More languages · MCP server ("log my lunch" from Claude Desktop) · REST API docs |
+| Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect |
+| 2027 | Barcode scanning with the phone camera · More languages · MCP server ("log my lunch" from Claude Desktop) · REST API docs |
 | Later | Recipes with per-portion values · meal plans |
 
 Ideas and votes: [issues](https://github.com/andreadelorenzis/libremeal/issues).

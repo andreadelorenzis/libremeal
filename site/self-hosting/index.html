@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-hosting guide · LibreMeal</title>
+  <meta name="description" content="Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, configuration and troubleshooting.">
+  <meta name="theme-color" content="#12171d">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://andreadelorenzis.github.io/libremeal/self-hosting/">
+  <meta property="og:title" content="Self-hosting guide · LibreMeal">
+  <meta property="og:description" content="Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, configuration and troubleshooting.">
+  <meta property="og:image" content="https://andreadelorenzis.github.io/libremeal/assets/brand/social-preview.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<!-- generated from docs/self-hosting.md by scripts/build_pages.py: edit the Markdown, not this file -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="../" aria-label="LibreMeal home"><img src="../icon.svg" alt="" width="28" height="28"> <span>Libre<b>Meal</b></span></a>
+  <nav aria-label="Sections">
+    <a href="../#demo">Demo</a>
+    <a href="../#get">Install</a>
+    <a class="gh" href="https://github.com/andreadelorenzis/libremeal">GitHub</a>
+  </nav>
+</header>
+<main id="main" class="doc">
+<p class="back"><a href="../">← LibreMeal</a></p>
+<h1 id="self-hosting-libremeal">Self-hosting LibreMeal</h1>
+<p>LibreMeal runs as one Docker container on your computer, a home server or a Raspberry Pi. Your diary is a single
+SQLite file in a folder you own. This guide covers installing, updating, backups, configuration and the most common
+problems.</p>
+<nav class="toc" aria-label="Contents"><ul>
+<li><a href="#what-you-need">What you need</a></li>
+<li><a href="#install">Install</a></li>
+<li><a href="#use-it-from-your-phone">Use it from your phone</a></li>
+<li><a href="#update">Update</a></li>
+<li><a href="#backups">Backups</a></li>
+<li><a href="#configuration">Configuration</a></li>
+<li><a href="#coming-from-health-tracker">Coming from Health Tracker</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#uninstall">Uninstall</a></li>
+<li><a href="#help">Help</a></li>
+</ul></nav>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li><strong>Docker</strong>: <a href="https://docs.docker.com/get-docker/">Docker Desktop</a> on Windows and macOS, Docker Engine with the
+  Compose plugin on Linux.</li>
+<li><strong>About 3 GB of free disk</strong>: the food database takes 1.9 GB, the app image about 1 GB.</li>
+<li><strong>A computer that stays on</strong>, if you want to log meals from your phone during the day. Any 64-bit machine works:
+  PCs, Macs (Intel and Apple Silicon), servers, Raspberry Pi 4/5 with a 64-bit OS.</li>
+<li><strong>An AI model</strong> for the analysis: a free <a href="https://aistudio.google.com/apikey">Gemini API key</a> is enough for daily
+  use. Other options are in <a href="https://github.com/andreadelorenzis/libremeal/blob/main/docs/models.md">AI models</a>.</li>
+</ul>
+<h2 id="install">Install</h2>
+<p>One command. It creates a <code>libremeal</code> folder in your home, generates an access token, asks for an optional Gemini key,
+picks a free port, starts the container and prints the address.</p>
+<p><strong>Linux, macOS, Raspberry Pi</strong></p>
+<pre><code class="language-bash">curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
+</code></pre>
+<p><strong>Windows</strong> (PowerShell)</p>
+<pre><code class="language-powershell">irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
+</code></pre>
+<p>Then open the address it prints (<code>http://localhost:8080</code> unless the port was taken). The first time you change
+something, the app asks for the <strong>access token</strong>: it is printed at the end of the install and saved in
+<code>libremeal/.env</code> as <code>APP_TOKEN</code>.</p>
+<p>On first start the food database (1.2 GB) downloads in the background. Until it is ready you can browse the app;
+the AI analysis turns on by itself when the download finishes (progress in <strong>Settings</strong>).</p>
+<p>To install somewhere else, set <code>LIBREMEAL_DIR</code> first, e.g. <code>LIBREMEAL_DIR=/srv/libremeal bash install.sh</code>.</p>
+<h3 id="by-hand-with-docker-compose">By hand, with Docker Compose</h3>
+<pre><code class="language-bash">mkdir libremeal &amp;&amp; cd libremeal
+curl -fsSLO https://raw.githubusercontent.com/andreadelorenzis/libremeal/main/docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/andreadelorenzis/libremeal/main/.env.example -o .env
+# edit .env: APP_TOKEN (a long random string), TZ, GEMINI_API_KEY
+docker compose up -d
+</code></pre>
+<h3 id="with-a-single-docker-run">With a single docker run</h3>
+<pre><code class="language-bash">docker run -d --name libremeal -p 8080:8000 \
+  -e APP_TOKEN=change-me -e TZ=Europe/London -e GEMINI_API_KEY=your-key \
+  -v libremeal-data:/data -v libremeal-foods:/food-db -e FOOD_DB_PATH=/food-db/foods.db \
+  --restart unless-stopped ghcr.io/andreadelorenzis/libremeal:latest
+</code></pre>
+<h2 id="use-it-from-your-phone">Use it from your phone</h2>
+<ul>
+<li><strong>On your home Wi-Fi</strong>: open <code>http://&lt;your computer's IP&gt;:8080</code> on the phone (find the IP in your network
+  settings, e.g. <code>192.168.1.20</code>). In the browser menu choose <strong>Add to Home screen</strong>: LibreMeal then opens like an app.</li>
+<li><strong>Away from home</strong>: use a VPN to your home network such as <a href="https://tailscale.com">Tailscale</a> or WireGuard, and
+  open the same address through it. Do not expose the port directly to the internet.</li>
+</ul>
+<p><code>NO_TOKEN_ON_LAN=true</code> skips the token from your home network. It is a convenience, not a protection: anyone on
+your Wi-Fi can then change your data.</p>
+<h2 id="update">Update</h2>
+<p>Run the install command again: it downloads the new image and restarts the container. Your <code>.env</code> and your data are
+kept. By hand:</p>
+<pre><code class="language-bash">cd ~/libremeal
+docker compose pull &amp;&amp; docker compose up -d
+</code></pre>
+<p>Release notes are in the <a href="https://github.com/andreadelorenzis/libremeal/blob/main/CHANGELOG.md">changelog</a>.</p>
+<h2 id="backups">Backups</h2>
+<ul>
+<li><strong>Automatic</strong>: every night LibreMeal saves a copy of your database in <code>libremeal/data/backups/</code>. It keeps the last
+  7 days and one per week for 4 weeks.</li>
+<li><strong>From the app</strong>: <strong>Settings → Database backups</strong> makes a backup now, downloads one, or restores one. Before restoring, the
+  current state is saved as a "before restore" backup, so a restore can be undone.</li>
+<li><strong>On another disk</strong>: set <code>BACKUP_DIR</code> in <code>.env</code> to a folder mounted in the container (for example a USB disk or a
+  NAS share added under <code>volumes:</code> in <code>docker-compose.yml</code>). Create an empty file named <code>LIBREMEAL_BACKUPS</code> in that
+  folder: it tells LibreMeal the disk is really mounted, so it never fills the main disk by mistake.</li>
+</ul>
+<p>Everything that matters is in <code>libremeal/data/</code>: copying that folder is a complete backup. The food database is not
+personal data and downloads again if lost.</p>
+<h2 id="configuration">Configuration</h2>
+<p>All settings live in <code>libremeal/.env</code>. After a change, run <code>docker compose up -d</code> in the folder to apply it.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APP_TOKEN</code></td>
+<td>–</td>
+<td>Token for every change made from the browser. The app asks for it once and remembers it.</td>
+</tr>
+<tr>
+<td><code>TZ</code></td>
+<td><code>UTC</code></td>
+<td>Your timezone (IANA name, e.g. <code>Europe/Rome</code>): days, weeks and meal times use it.</td>
+</tr>
+<tr>
+<td><code>HOST_PORT</code></td>
+<td><code>8080</code></td>
+<td>Port on your machine.</td>
+</tr>
+<tr>
+<td><code>DEFAULT_LANGUAGE</code></td>
+<td><code>en</code></td>
+<td><code>en</code> or <code>it</code>, until you pick one in Settings.</td>
+</tr>
+<tr>
+<td><code>NO_TOKEN_ON_LAN</code></td>
+<td><code>false</code></td>
+<td>Skip the token from your home network.</td>
+</tr>
+<tr>
+<td><code>GEMINI_API_KEY</code></td>
+<td>–</td>
+<td>Google AI Studio key: meal analysis, photos, voice and the weekly report.</td>
+</tr>
+<tr>
+<td><code>GEMINI_MODEL</code></td>
+<td><code>gemini-3.5-flash-lite</code></td>
+<td>Gemini model to use.</td>
+</tr>
+<tr>
+<td><code>ANTHROPIC_API_KEY</code></td>
+<td>–</td>
+<td>Claude through the API.</td>
+</tr>
+<tr>
+<td><code>INSTALL_CLAUDE_CODE</code>, <code>CLAUDE_CODE_OAUTH_TOKEN</code></td>
+<td><code>false</code>, –</td>
+<td>Claude through your Pro/Max subscription (<a href="https://github.com/andreadelorenzis/libremeal/blob/main/docs/models.md#claude-with-your-subscription">details</a>).</td>
+</tr>
+<tr>
+<td><code>MODEL_ID</code></td>
+<td>first available</td>
+<td>Model to use until you choose one in Settings. Your own models go in <code>data/models.json</code> (<a href="https://github.com/andreadelorenzis/libremeal/blob/main/docs/models.md">docs</a>).</td>
+</tr>
+<tr>
+<td><code>TRANSCRIBE_BASE_URL</code>, <code>TRANSCRIBE_MODEL</code>, <code>TRANSCRIBE_API_KEY</code></td>
+<td>–</td>
+<td>An OpenAI-compatible transcription server (e.g. faster-whisper) instead of Gemini for voice notes.</td>
+</tr>
+<tr>
+<td><code>WEEKLY_REPORT_AUTO</code></td>
+<td><code>true</code></td>
+<td>The AI report every Monday.</td>
+</tr>
+<tr>
+<td><code>FOOD_GROUPS_AUTO</code></td>
+<td><code>true</code></td>
+<td>Classifies your foods into food groups for the diet score.</td>
+</tr>
+<tr>
+<td><code>BACKUP_AUTO</code>, <code>BACKUP_DIR</code></td>
+<td><code>true</code>, –</td>
+<td>The nightly backup and where it goes.</td>
+</tr>
+<tr>
+<td><code>AUTO_DOWNLOAD</code>, <code>FOOD_DB_URL</code>, <code>FOOD_DB_SHA256</code></td>
+<td><code>true</code>, official release</td>
+<td>Download of the food database on first start.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="coming-from-health-tracker">Coming from Health Tracker</h2>
+<p><code>scripts/import_health_tracker.py</code> in the repository copies meals, your foods and supplements, saved meals, past
+analyses, reports, goals and weight history from a Health Tracker database into a fresh LibreMeal, then compares the
+daily totals of the two. Instructions are at the top of the script.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p><strong>"Docker is not running"</strong>: start Docker Desktop (Windows, macOS) or <code>sudo systemctl start docker</code> (Linux), then
+run the install command again.</p>
+<p><strong>The page does not open</strong>: check the container with <code>docker compose ps</code> in the <code>libremeal</code> folder, and the logs with
+<code>docker compose logs -f</code>. If another program uses the port, change <code>HOST_PORT</code> in <code>.env</code> and run
+<code>docker compose up -d</code>.</p>
+<p><strong>"Meal analysis not set up"</strong>: set <code>GEMINI_API_KEY</code> (or another model) in <code>.env</code>, run <code>docker compose up -d</code>, and
+check <strong>Settings → AI models</strong>: every model shows why it is not available.</p>
+<p><strong>The food database does not download</strong>: <strong>Settings</strong> shows the status and the error. It retries at
+every restart (<code>docker compose restart</code>). Behind a proxy or without internet, download <code>foods.db.gz</code> from the
+<a href="https://github.com/andreadelorenzis/libremeal/releases">releases</a> by hand and set <code>FOOD_DB_URL</code> to a local web server.</p>
+<p><strong>Slow searches on Windows or macOS</strong>: keep the food database in the Docker volume as in the provided
+<code>docker-compose.yml</code>; a folder shared from Windows or macOS is much slower.</p>
+<p><strong>I lost the token</strong>: it is <code>APP_TOKEN</code> in <code>libremeal/.env</code>. Change it there and run <code>docker compose up -d</code> to set a
+new one.</p>
+<h2 id="uninstall">Uninstall</h2>
+<pre><code class="language-bash">cd ~/libremeal
+docker compose down -v      # stops LibreMeal and deletes the food database volume
+</code></pre>
+<p>Then delete the <code>libremeal</code> folder. <strong>Its <code>data/</code> folder is your diary</strong>: keep a copy if you may come back.</p>
+<h2 id="help">Help</h2>
+<p>Questions go to <a href="https://github.com/andreadelorenzis/libremeal/discussions">GitHub Discussions</a>, bugs to
+<a href="https://github.com/andreadelorenzis/libremeal/issues">issues</a>.</p>
+<p class="back"><a href="https://github.com/andreadelorenzis/libremeal/edit/main/docs/self-hosting.md">Improve this page on GitHub</a></p>
+</main>
+<footer>
+  <p><img src="../icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="https://github.com/andreadelorenzis/libremeal/blob/main/LICENSE">AGPL-3.0</a>
+    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../privacy/">Privacy</a></p>
+</footer>
+</body>
+</html>

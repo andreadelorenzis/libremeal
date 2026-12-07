@@ -43,6 +43,7 @@ body {{ width: {w}px; height: {h}px; overflow: hidden; background: {t['bg']}; co
 .brand {{ display: flex; align-items: center; gap: {h * 0.03}px; }}
 .brand svg {{ width: {h * 0.15}px; height: {h * 0.15}px; }}
 .name {{ font-size: {h * 0.11}px; font-weight: 600; letter-spacing: -.02em; }}
+.name b {{ font-weight: 600; color: {t['chipInk']}; }}
 .tag {{ font-size: {tagline_size}px; line-height: 1.3; margin: {h * 0.05}px 0 {h * 0.045}px; font-weight: 600; letter-spacing: -.01em; }}
 .tag em {{ font-style: normal; color: {t['chipInk']}; }}
 .chips {{ display: flex; flex-wrap: wrap; gap: 10px; }}
@@ -54,7 +55,7 @@ body {{ width: {w}px; height: {h}px; overflow: hidden; background: {t['bg']}; co
 .frame img {{ display: block; width: 100%; }}
 </style></head><body>
 <div class="left">
-  <div class="brand">{MARK}<span class="name">LibreMeal</span></div>
+  <div class="brand">{MARK}<span class="name">Libre<b>Meal</b></span></div>
   <div class="tag">Log meals by <em>typing</em>, <em>talking</em> or <em>snapping a photo</em>.<br>Self-hosted. Open source.</div>
   <div class="chips"><span class="chip">3.16M foods</span><span class="chip">your AI, your keys</span><span class="chip">docker</span></div>
 </div>
