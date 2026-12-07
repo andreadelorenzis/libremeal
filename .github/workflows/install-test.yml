@@ -1,0 +1,73 @@
+# Fresh install with install.sh on clean Linux machines (x86 and arm64), as a new user would do it:
+# installer, image pull, food database download, a search and the page. Then the installer again, as an update.
+name: install test
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * 1"          # every Monday, to catch a broken release or data download
+  push:
+    branches: [main]
+    paths: [install.sh, docker-compose.yml, .env.example, .github/workflows/install-test.yml]
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      LIBREMEAL_DIR: ${{ github.workspace }}/../home-libremeal
+      # the files the installer downloads come from this commit, not from main
+      LIBREMEAL_RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install (no key, no terminal)
+        run: bash install.sh < /dev/null
+
+      - name: Default settings
+        run: |
+          cd "$LIBREMEAL_DIR"
+          grep -q '^NO_TOKEN_ON_LAN=true' .env
+          test -n "$(grep '^APP_TOKEN=' .env | cut -d= -f2)"
+          grep '^HOST_PORT=8080' .env
+          docker compose ps
+
+      - name: The page loads
+        run: |
+          curl -fsS http://127.0.0.1:8080/ | grep -q LibreMeal
+          curl -fsS http://127.0.0.1:8080/api/health
+
+      - name: Food database downloads and search works (no token, no AI key)
+        timeout-minutes: 30
+        run: |
+          start=$(date +%s)
+          while true; do
+            out=$(curl -fsS "http://127.0.0.1:8080/api/food/search?q=banana" || true)
+            n=$(printf '%s' "$out" | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["results"]))' 2>/dev/null || echo 0)
+            if [ "$n" -gt 0 ]; then
+              echo "food database ready after $(( $(date +%s) - start )) s"
+              printf '%s' "$out" | python3 -m json.tool | head -40
+              break
+            fi
+            sleep 20
+          done
+          curl -fsS "http://127.0.0.1:8080/api/food/search?q=pasta%20di%20semola" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(len(d["results"]), "results;", d["errors"] or "no errors"); assert d["results"]'
+
+      - name: A change from the browser needs no token on the home network
+        run: |
+          curl -fsS -X PUT -H 'Content-Type: application/json' -d '{"language":"it"}' http://127.0.0.1:8080/api/language
+
+      - name: Run the installer again (update) keeps the settings
+        run: |
+          before=$(grep '^APP_TOKEN=' "$LIBREMEAL_DIR/.env")
+          bash install.sh < /dev/null | tee second.log
+          grep -q "Keeping your settings" second.log
+          test "$before" = "$(grep '^APP_TOKEN=' "$LIBREMEAL_DIR/.env")"
+
+      - name: Logs
+        if: always()
+        run: cd "$LIBREMEAL_DIR" && docker compose logs --tail 200
