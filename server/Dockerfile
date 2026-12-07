@@ -16,6 +16,9 @@ RUN if [ "$INSTALL_CLAUDE_CODE" = "true" ]; then \
       && curl -fsSL https://claude.ai/install.sh | bash && claude --version \
       && apt-get purge -y curl && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*; \
     fi
+# the release tag, set by .github/workflows/release.yml ("dev" for local builds)
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 COPY app ./app
 COPY web ./web
 EXPOSE 8000

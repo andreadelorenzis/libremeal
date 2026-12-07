@@ -6,6 +6,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 - Meal analysis: grams of pasta, rice, grains and legumes are read as dry weight, with the sauce as its own food ("pasta al pomodoro 80 g" was logged as a ready meal); for foods without a brand, the plain version.
 - Weekly report: section headings in the user's language and dates in words.
+- The version shown by the app comes from the release tag (0.1.1 still said 0.1.0).
 - New installs ask for no token on the home network (`NO_TOKEN_ON_LAN=true` in `.env`); the guide explains when to turn it off.
 
 ## [0.1.1] - 2026-12-07

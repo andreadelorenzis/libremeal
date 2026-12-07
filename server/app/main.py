@@ -1,3 +1,4 @@
+import os
 import threading
 from contextlib import asynccontextmanager
 
@@ -12,7 +13,7 @@ from .deps import token_required
 from .errors import ServiceError
 from .food.routes import router as food_router
 
-VERSION = "0.1.0"
+VERSION = os.environ.get("APP_VERSION", "dev")          # from the release tag (Dockerfile, release workflow)
 
 
 def _warmup_food():
