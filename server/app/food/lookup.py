@@ -107,8 +107,8 @@ def _find(session: Session, ref: ItemRef) -> dict | None:
     with _lock:
         row = _rows.get(ref.ref_id)
     if row is None and not ref.ref_id.startswith("ai:"):          # server restarted after the search: repeat it
-        from . import enabled
-        if not enabled():
+        from . import db_ready
+        if not db_ready():
             return None
         from .search import search_foods
         rows, _ = search_foods(ref.name, top_k=10)

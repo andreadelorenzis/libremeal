@@ -2,6 +2,11 @@
 
 All notable changes to LibreMeal. Versions follow [semantic versioning](https://semver.org).
 
+## [0.1.1] - unreleased
+
+- Fixed: without an AI key, the food search in the saved meals form found nothing (it is local and needs only the food database).
+- The installers take the Gemini key from `GEMINI_API_KEY` and skip the question when there is no terminal.
+
 ## [0.1.0] - 2026-12-07
 
 First release as a standalone app, extracted from the Meals section of

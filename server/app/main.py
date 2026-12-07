@@ -29,7 +29,7 @@ async def lifespan(_app):
     from .food import jobs
     with Session(get_engine()) as s:
         jobs.recover(s)
-    if food.enabled():
+    if food.db_ready():                       # the embedding model warms up even without an AI model
         threading.Thread(target=_warmup_food, daemon=True).start()
         if config.FOOD_GROUPS_AUTO:
             from .food.groups import start_backfill
