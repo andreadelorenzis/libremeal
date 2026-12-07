@@ -207,7 +207,7 @@ export function AddItems({ onAdd }) {
     if (found?.length) { onAdd(found.map(draftItem)); setSteps(null); setQ(""); }
     else setSteps((x) => [...(x || []), { icon: "❌", text: failed || t("Nessun alimento riconosciuto"), level: "error" }]);
   };
-  return html`<div style="display:grid;gap:8px">
+  return html`<div style="display:grid;grid-template-columns:minmax(0,1fr);gap:8px">
     <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="field" style="flex:1;min-width:200px" value=${q} onInput=${(e) => setQ(e.target.value)}
         onKeyDown=${(e) => { if (e.key === "Enter") { e.preventDefault(); search(); } }} placeholder=${t("Cerca un alimento (es. yogurt greco) o scrivi una frase con le quantità")} aria-label=${t("Cerca")} />
       <button type="button" class="btn" disabled=${busy} onClick=${search}>${t("Cerca")}</button>
