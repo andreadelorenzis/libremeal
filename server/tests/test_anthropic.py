@@ -91,7 +91,7 @@ def test_registry_lists_claude_and_needs_the_key(monkeypatch, tmp_path):
     monkeypatch.setattr(registry.config, "MODELS_FILE", tmp_path / "missing.json")
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     claude = next(m for m in registry.load_models() if m.provider == "anthropic")
-    assert claude.problem() == "manca ANTHROPIC_API_KEY nel file .env"
+    assert claude.problem() == "ANTHROPIC_API_KEY missing in the .env file"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     assert claude.problem() is None
     assert isinstance(registry.get_provider(claude), AnthropicProvider)

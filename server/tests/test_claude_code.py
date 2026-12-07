@@ -111,7 +111,7 @@ def test_registry_and_auth(monkeypatch):
     monkeypatch.setattr(config, "MODELS_FILE", config.DATA_DIR / "assente.json")
     monkeypatch.setattr(claude_code, "binary", lambda: None)
     entry = next(m for m in registry.load_models() if m.provider == "claude_code")
-    assert "non è installato" in entry.problem()
+    assert "not installed" in entry.problem()
     monkeypatch.setattr(claude_code, "binary", lambda: "claude")
     monkeypatch.setattr(claude_code.sys, "platform", "linux")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config.DATA_DIR / "nessuna-config"))

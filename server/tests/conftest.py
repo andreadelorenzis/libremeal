@@ -10,12 +10,16 @@ config.LOCAL_TZ = ZoneInfo("Europe/Rome")      # the tests were written for Ital
 
 
 @pytest.fixture(autouse=True)
-def _fresh_language():
-    """The language is cached per process: every test starts from the default (English)."""
+def _isolated(tmp_path, monkeypatch):
+    """Every test gets its own data folder and empty database, so nothing is read from a local install (such as a
+    language saved in Settings), and the cached language starts from the default (English)."""
     from app import i18n
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    db.reset_engine(f"sqlite:///{tmp_path / 'isolated.db'}")
     i18n.reset_cache()
     yield
     i18n.reset_cache()
+    db.reset_engine()
 
 
 @pytest.fixture()
