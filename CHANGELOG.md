@@ -4,6 +4,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- Export the meal diary as CSV from Settings (one row per food or supplement, oldest first, opens in Excel with accents intact). Thanks @ryzetv7505 (#18).
 - Meal analysis: grams of pasta, rice, grains and legumes are read as dry weight, with the sauce as its own food ("pasta al pomodoro 80 g" was logged as a ready meal); for foods without a brand, the plain version.
 - Weekly report: section headings in the user's language and dates in words.
 - The version shown by the app comes from the release tag (0.1.1 still said 0.1.0).
