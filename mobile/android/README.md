@@ -20,14 +20,15 @@ emulator, where it starts, answers the API, saves a meal and shows the Log page.
 ## Numbers (Android 14 x86_64 emulator on a GitHub runner)
 
 - **APK**: 77 MB debug with two ABIs; one ABI (what a phone downloads from the Play Store or a per-ABI APK) ≈ 45 MB. No food database inside yet.
-- **Cold start**: Python runtime 3.8 s, app imports 3.9 s, **server ready 8.6 s** after launch. **Second start**: 6.6 s.
+- **First start after install**: Python runtime 3.8 s, app imports 1.9–3.9 s, **server ready in 6.7–8.6 s**.
+  **Later starts**: **3.2 s** (runtime 1.5 s, imports 1.3 s).
   A real phone is usually faster than this emulator; precompiled `.pyc` (Chaquopy `pyc { src = true }`) and lazy
   imports (google-genai alone is ~1 s) should cut it a lot.
 - **Memory**: ~150 MB PSS with the Log page open.
 
 ## Not production-ready (to do in the real app, #2)
 
-- **Startup screen**: 6–9 s needs a proper splash, or the UI loaded from assets immediately while the server starts.
+- **Startup screen**: 3 s (7–9 s the first time) needs a proper splash, or the UI loaded from assets immediately while the server starts.
 - **Security**: any app on the phone can reach `127.0.0.1:8765`. The real app must give the WebView a random token
   (no `NO_TOKEN_ON_LAN`), or talk to Python through a Chaquopy bridge instead of a socket.
 - **Food database tiers**, data export/backup, Android Auto Backup, Health Connect (#3): not started.
