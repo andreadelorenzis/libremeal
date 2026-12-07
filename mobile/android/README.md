@@ -23,7 +23,7 @@ emulator, where it starts, answers the API, saves a meal and shows the Log page.
 - **First start after install**: Python runtime 3.8 s, app imports 1.9–3.9 s, **server ready in 6.7–8.6 s**.
   **Later starts**: **3.2 s** (runtime 1.5 s, imports 1.3 s).
   A real phone is usually faster than this emulator; precompiled `.pyc` (Chaquopy `pyc { src = true }`) and lazy
-  imports (google-genai alone is ~1 s) should cut it a lot.
+  imports (the AI provider SDKs are needed only when analyzing) should cut it a lot (not measured yet).
 - **Memory**: ~150 MB PSS with the Log page open.
 
 ## Not production-ready (to do in the real app, #2)
