@@ -4,6 +4,8 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 - Export the meal diary as CSV from Settings (one row per food or supplement, oldest first, opens in Excel with accents intact). Thanks @ryzetv7505 (#18).
 - Meal analysis: grams of pasta, rice, grains and legumes are read as dry weight, with the sauce as its own food ("pasta al pomodoro 80 g" was logged as a ready meal); for foods without a brand, the plain version.
 - Weekly report: section headings in the user's language and dates in words.
@@ -11,6 +13,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 - No token needed on the home network by default (`NO_TOKEN_ON_LAN=true`, also with a plain `docker run`); the guide explains when to turn it off.
 - When Gemini hits its request limit (common on the free tier), the analysis says so and shows how long it waits, instead of looking stuck.
 - Tested: fresh install with `install.sh` on Linux x86 and arm64, in CI every week.
+- Self-hosting guide: on Docker Desktop (Windows, macOS) every request looks like it comes from the home network, so `NO_TOKEN_ON_LAN` must be `false` if the port is reachable from outside.
 
 ## [0.1.1] - 2026-12-07
 
