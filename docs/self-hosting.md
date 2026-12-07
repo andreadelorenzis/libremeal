@@ -31,9 +31,9 @@ curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
 irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
 ```
 
-Then open the address it prints (`http://localhost:8080` unless the port was taken). The first time you change
-something, the app asks for the **access token**: it is printed at the end of the install and saved in
-`libremeal/.env` as `APP_TOKEN`.
+Then open the address it prints (`http://localhost:8080` unless the port was taken). On your home network that's
+all: no account, no password. The install also generates an **access token** (`APP_TOKEN` in `libremeal/.env`),
+asked only for changes coming from outside your home network; see [Security](#security).
 
 On first start the food database (1.2 GB) downloads in the background. Until it is ready you can browse the app;
 the AI analysis turns on by itself when the download finishes (progress in **Settings**).
@@ -66,8 +66,19 @@ docker run -d --name libremeal -p 8080:8000 \
 - **Away from home**: use a VPN to your home network such as [Tailscale](https://tailscale.com) or WireGuard, and
   open the same address through it. Do not expose the port directly to the internet.
 
-`NO_TOKEN_ON_LAN=true` skips the token from your home network. It is a convenience, not a protection: anyone on
-your Wi-Fi can then change your data.
+From your home network the app asks for no token. Through a VPN like Tailscale it may ask for it once (the VPN
+addresses are not "home" addresses): it is `APP_TOKEN` in `libremeal/.env`.
+
+## Security
+
+LibreMeal is meant to stay at home, so by default (`NO_TOKEN_ON_LAN=true`) anyone on your home network can open it
+and change your diary, like a shared printer. Requests from anywhere else need the token.
+
+Set `NO_TOKEN_ON_LAN=false` in `.env` (then `docker compose up -d`) to ask for the token everywhere, and **always** if:
+
+- the port is reachable from the internet (router port forwarding), or
+- LibreMeal sits behind a reverse proxy or tunnel (Caddy, nginx, Traefik, Cloudflare Tunnel...): there every request
+  reaches the container from the proxy, so it looks like it comes from your network.
 
 ## Update
 
@@ -100,11 +111,11 @@ All settings live in `libremeal/.env`. After a change, run `docker compose up -d
 
 | Variable | Default | What it does |
 |---|---|---|
-| `APP_TOKEN` | – | Token for every change made from the browser. The app asks for it once and remembers it. |
+| `APP_TOKEN` | generated | Token for changes from outside your home network (or everywhere with `NO_TOKEN_ON_LAN=false`). The app asks for it once and remembers it. |
 | `TZ` | `UTC` | Your timezone (IANA name, e.g. `Europe/Rome`): days, weeks and meal times use it. |
 | `HOST_PORT` | `8080` | Port on your machine. |
 | `DEFAULT_LANGUAGE` | `en` | `en` or `it`, until you pick one in Settings. |
-| `NO_TOKEN_ON_LAN` | `false` | Skip the token from your home network. |
+| `NO_TOKEN_ON_LAN` | `true` | No token from your home network. `false` behind a reverse proxy or with the port open to the internet ([Security](#security)). |
 | `GEMINI_API_KEY` | – | Google AI Studio key: meal analysis, photos, voice and the weekly report. |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model to use. |
 | `ANTHROPIC_API_KEY` | – | Claude through the API. |

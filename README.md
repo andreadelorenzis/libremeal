@@ -126,7 +126,7 @@ docker run -d --name libremeal -p 8080:8000 \
 
 | Variable | Default | What it does |
 |---|---|---|
-| `APP_TOKEN` | – | Token for every change made from the browser. The app asks for it once and remembers it. |
+| `APP_TOKEN` | generated | Token for changes from outside your home network (or everywhere with `NO_TOKEN_ON_LAN=false`). The app asks for it once and remembers it. |
 | `TZ` | `UTC` | Your timezone (IANA name): days, weeks and meal times use it. |
 | `HOST_PORT` | `8080` | Port on your machine. |
 | `DEFAULT_LANGUAGE` | `en` | `en` or `it`, until you pick one in Settings. |
@@ -135,7 +135,7 @@ docker run -d --name libremeal -p 8080:8000 \
 | `INSTALL_CLAUDE_CODE`, `CLAUDE_CODE_OAUTH_TOKEN` | `false`, – | Claude through your subscription ([details](docs/models.md#claude-with-your-subscription)). |
 | `MODEL_ID` | first available | Model to use until you choose one in Settings. Custom models go in `data/models.json` ([docs](docs/models.md)). |
 | `TRANSCRIBE_BASE_URL` | – | OpenAI-compatible transcription server (e.g. faster-whisper) instead of Gemini for voice notes. |
-| `NO_TOKEN_ON_LAN` | `false` | Skip the token from your home network. A convenience, not a protection. |
+| `NO_TOKEN_ON_LAN` | `true` | No token from your home network. Set `false` if the port is reachable from the internet or behind a reverse proxy/tunnel. |
 | `WEEKLY_REPORT_AUTO`, `FOOD_GROUPS_AUTO`, `BACKUP_AUTO` | `true` | Background jobs: Monday report, food group classification, daily backup. |
 | `AUTO_DOWNLOAD`, `FOOD_DB_URL` | `true`, official release | Download of the food database on first start. |
 

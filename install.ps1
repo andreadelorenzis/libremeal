@@ -100,7 +100,7 @@
             Write-Host ""
             Write-Host "LibreMeal is running." -ForegroundColor Green
             Write-Host "  Open:   http://localhost:$Port"
-            Write-Host "  Token:  $token  (the app asks for it the first time you change something)"
+            Write-Host "  Token:  $token  (not needed on your home network; see NO_TOKEN_ON_LAN in .env)"
             Write-Host ""
             Write-Host "The food database (about 1.2 GB) downloads in the background on first start: AI analysis turns on when it is ready." -ForegroundColor DarkGray
             Write-Host "Settings: $Dir\.env  -  Update: run this command again  -  Logs: cd $Dir; docker compose logs -f" -ForegroundColor DarkGray

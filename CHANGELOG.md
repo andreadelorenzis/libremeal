@@ -2,6 +2,10 @@
 
 All notable changes to LibreMeal. Versions follow [semantic versioning](https://semver.org).
 
+## [Unreleased]
+
+- New installs ask for no token on the home network (`NO_TOKEN_ON_LAN=true` in `.env`); the guide explains when to turn it off.
+
 ## [0.1.1] - 2026-12-07
 
 - Fixed: without an AI key, the food search in the saved meals form found nothing (it is local and needs only the food database).

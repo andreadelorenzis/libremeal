@@ -34,6 +34,7 @@ problems.</p>
 <li><a href="#what-you-need">What you need</a></li>
 <li><a href="#install">Install</a></li>
 <li><a href="#use-it-from-your-phone">Use it from your phone</a></li>
+<li><a href="#security">Security</a></li>
 <li><a href="#update">Update</a></li>
 <li><a href="#backups">Backups</a></li>
 <li><a href="#configuration">Configuration</a></li>
@@ -61,9 +62,9 @@ picks a free port, starts the container and prints the address.</p>
 <p><strong>Windows</strong> (PowerShell)</p>
 <pre><code class="language-powershell">irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
 </code></pre>
-<p>Then open the address it prints (<code>http://localhost:8080</code> unless the port was taken). The first time you change
-something, the app asks for the <strong>access token</strong>: it is printed at the end of the install and saved in
-<code>libremeal/.env</code> as <code>APP_TOKEN</code>.</p>
+<p>Then open the address it prints (<code>http://localhost:8080</code> unless the port was taken). On your home network that's
+all: no account, no password. The install also generates an <strong>access token</strong> (<code>APP_TOKEN</code> in <code>libremeal/.env</code>),
+asked only for changes coming from outside your home network; see <a href="#security">Security</a>.</p>
 <p>On first start the food database (1.2 GB) downloads in the background. Until it is ready you can browse the app;
 the AI analysis turns on by itself when the download finishes (progress in <strong>Settings</strong>).</p>
 <p>To install somewhere else, set <code>LIBREMEAL_DIR</code> first, e.g. <code>LIBREMEAL_DIR=/srv/libremeal bash install.sh</code>.</p>
@@ -87,8 +88,17 @@ docker compose up -d
 <li><strong>Away from home</strong>: use a VPN to your home network such as <a href="https://tailscale.com">Tailscale</a> or WireGuard, and
   open the same address through it. Do not expose the port directly to the internet.</li>
 </ul>
-<p><code>NO_TOKEN_ON_LAN=true</code> skips the token from your home network. It is a convenience, not a protection: anyone on
-your Wi-Fi can then change your data.</p>
+<p>From your home network the app asks for no token. Through a VPN like Tailscale it may ask for it once (the VPN
+addresses are not "home" addresses): it is <code>APP_TOKEN</code> in <code>libremeal/.env</code>.</p>
+<h2 id="security">Security</h2>
+<p>LibreMeal is meant to stay at home, so by default (<code>NO_TOKEN_ON_LAN=true</code>) anyone on your home network can open it
+and change your diary, like a shared printer. Requests from anywhere else need the token.</p>
+<p>Set <code>NO_TOKEN_ON_LAN=false</code> in <code>.env</code> (then <code>docker compose up -d</code>) to ask for the token everywhere, and <strong>always</strong> if:</p>
+<ul>
+<li>the port is reachable from the internet (router port forwarding), or</li>
+<li>LibreMeal sits behind a reverse proxy or tunnel (Caddy, nginx, Traefik, Cloudflare Tunnel...): there every request
+  reaches the container from the proxy, so it looks like it comes from your network.</li>
+</ul>
 <h2 id="update">Update</h2>
 <p>Run the install command again: it downloads the new image and restarts the container. Your <code>.env</code> and your data are
 kept. By hand:</p>
@@ -121,8 +131,8 @@ personal data and downloads again if lost.</p>
 <tbody>
 <tr>
 <td><code>APP_TOKEN</code></td>
-<td>–</td>
-<td>Token for every change made from the browser. The app asks for it once and remembers it.</td>
+<td>generated</td>
+<td>Token for changes from outside your home network (or everywhere with <code>NO_TOKEN_ON_LAN=false</code>). The app asks for it once and remembers it.</td>
 </tr>
 <tr>
 <td><code>TZ</code></td>
@@ -141,8 +151,8 @@ personal data and downloads again if lost.</p>
 </tr>
 <tr>
 <td><code>NO_TOKEN_ON_LAN</code></td>
-<td><code>false</code></td>
-<td>Skip the token from your home network.</td>
+<td><code>true</code></td>
+<td>No token from your home network. <code>false</code> behind a reverse proxy or with the port open to the internet (<a href="#security">Security</a>).</td>
 </tr>
 <tr>
 <td><code>GEMINI_API_KEY</code></td>

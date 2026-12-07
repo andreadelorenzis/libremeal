@@ -96,7 +96,7 @@ for _ in $(seq 1 90); do
     say ""
     say "${GREEN}${BOLD}LibreMeal is running.${RESET}"
     say "  Open:   ${BOLD}http://localhost:$PORT${RESET}"
-    say "  Token:  ${BOLD}$TOKEN${RESET}  ${DIM}(the app asks for it the first time you change something)${RESET}"
+    say "  Token:  ${BOLD}$TOKEN${RESET}  ${DIM}(not needed on your home network; see NO_TOKEN_ON_LAN in .env)${RESET}"
     say ""
     say "${DIM}The food database (about 1.2 GB) downloads in the background on first start: AI analysis turns on when it is ready.${RESET}"
     say "${DIM}Settings: $DIR/.env  ·  Update: run this command again  ·  Logs: cd $DIR && $COMPOSE logs -f${RESET}"
