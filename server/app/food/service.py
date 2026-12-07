@@ -367,6 +367,31 @@ def list_meals(session: Session, start: date | None = None, end: date | None = N
     return [meal_dict(m, by_meal[m.id]) for m in meals]
 
 
+def export_meals_csv(session: Session, start: date | None = None, end: date | None = None) -> str:
+    import csv
+    import io
+
+    from .day import meal_name
+
+    meals, by_meal = load_meals(session, start, end)
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([
+        "date", "time", "meal type", "food", "kind", "brand",
+        "amount", "unit", "grams", "kcal", "protein", "carbs", "fat", "fiber", "source",
+    ])
+    for meal in reversed(meals):
+        dt = local(meal.eaten_at)
+        d, tm = dt.date().isoformat(), dt.strftime("%H:%M")
+        for item in by_meal[meal.id]:
+            writer.writerow([
+                d, tm, meal_name(meal.meal_type or ""), item.name, item.kind or "", item.brand or "",
+                item.amount, item.unit, item.amount_g, item.calories,
+                item.protein, item.carbs, item.fat, item.fiber, item.source,
+            ])
+    return "\ufeff" + buf.getvalue()
+
+
 def meals_daily(session: Session, days: int = 30) -> list[dict]:
     """Totals per (local) day, empty days included, plus the supplements taken."""
     today = datetime.now(config.LOCAL_TZ).date()
