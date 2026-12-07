@@ -289,7 +289,7 @@ def search_food(q: str = Query(min_length=2, max_length=100), session: Session =
     """Search for the saved meals form: first the personal catalog, then the food DB (if available)."""
     from .catalog import search_catalog
     rows, errors = search_catalog(session, q), []
-    if food.enabled():
+    if food.db_ready():                       # local search: no AI model needed
         from .search import search_foods
         found, errors = search_foods(q, top_k=8)
         rows += found

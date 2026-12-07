@@ -209,6 +209,16 @@ def test_catalog_seed_crud_and_search(client):
     assert client.post("/api/food/catalog", json={"name": "x"}, headers={"Authorization": ""}).status_code == 401
 
 
+def test_food_search_needs_the_database_not_an_ai_model(client, monkeypatch):
+    """The search in the saved meals form is local: it works on a fresh install without any AI key."""
+    monkeypatch.setattr("app.food.model.problem", lambda: "no AI model configured")
+    monkeypatch.setattr("app.food.db_ready", lambda: True)
+    monkeypatch.setattr("app.food.search.search_foods",
+                        lambda q, top_k=8: ([{"id": "123", "source": "db", "name": "Banana"}], []))
+    res = client.get("/api/food/search", params={"q": "banana"}).json()
+    assert [r["name"] for r in res["results"]] == ["Banana"]
+
+
 def test_ground_fixes_miscopied_barcode_and_values():
     seen = {"8006862009290": {"id": "8006862009290", "source": "db", "kind": "food", "name": "Cereallegre",
                               "brand": "Bonduelle", "calories_100g": 161.0, "protein_100g": 3.8,
