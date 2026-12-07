@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
                 if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
                 Log.i(TAG, "python started in " + (SystemClock.elapsedRealtime() - t0) + " ms");
                 Python.getInstance().getModule("libremeal_android")
-                      .callAttr("serve", getFilesDir().getAbsolutePath(), PORT);
+                      .callAttr("serve", getFilesDir().getAbsolutePath(), PORT, java.util.TimeZone.getDefault().getID());
             }, "server").start();
         }
         new Thread(() -> {

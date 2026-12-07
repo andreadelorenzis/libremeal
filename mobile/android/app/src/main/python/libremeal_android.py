@@ -4,10 +4,11 @@ import secrets
 import time
 
 
-def serve(files_dir: str, port: int):
+def serve(files_dir: str, port: int, tz: str = "UTC"):
     t0 = time.monotonic()
     os.environ.update({
         "DATA_DIR": files_dir,
+        "TZ": tz,                                 # the phone's timezone: days and meal times
         "APP_TOKEN": secrets.token_hex(16),       # nothing outside the phone can reach the server...
         "NO_TOKEN_ON_LAN": "true",                # ...and from loopback the web app needs no token (see report)
         "AUTO_DOWNLOAD": "false",
