@@ -2,7 +2,7 @@
 
 All notable changes to LibreMeal. Versions follow [semantic versioning](https://semver.org).
 
-## [0.1.1] - unreleased
+## [0.1.1] - 2026-12-07
 
 - Fixed: without an AI key, the food search in the saved meals form found nothing (it is local and needs only the food database).
 - Fixed: on 320 px wide phones the pages were wider than the screen and cut on the right.
