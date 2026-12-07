@@ -80,6 +80,11 @@ Set `NO_TOKEN_ON_LAN=false` in `.env` (then `docker compose up -d`) to ask for t
 - LibreMeal sits behind a reverse proxy or tunnel (Caddy, nginx, Traefik, Cloudflare Tunnel...): there every request
   reaches the container from the proxy, so it looks like it comes from your network.
 
+**On Docker Desktop (Windows and macOS)** the container sees every request as coming from Docker's own internal
+address, wherever it really comes from: this PC, your phone, or the internet. So with the default setting, a port
+reachable from outside would ask nobody for the token. If anything outside your home can reach the port, set
+`NO_TOKEN_ON_LAN=false`, with no exceptions. On Linux, Docker usually keeps the real address of outside clients.
+
 ## Update
 
 Run the install command again: it downloads the new image and restarts the container. Your `.env` and your data are

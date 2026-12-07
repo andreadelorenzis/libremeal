@@ -99,6 +99,10 @@ and change your diary, like a shared printer. Requests from anywhere else need t
 <li>LibreMeal sits behind a reverse proxy or tunnel (Caddy, nginx, Traefik, Cloudflare Tunnel...): there every request
   reaches the container from the proxy, so it looks like it comes from your network.</li>
 </ul>
+<p><strong>On Docker Desktop (Windows and macOS)</strong> the container sees every request as coming from Docker's own internal
+address, wherever it really comes from: this PC, your phone, or the internet. So with the default setting, a port
+reachable from outside would ask nobody for the token. If anything outside your home can reach the port, set
+<code>NO_TOKEN_ON_LAN=false</code>, with no exceptions. On Linux, Docker usually keeps the real address of outside clients.</p>
 <h2 id="update">Update</h2>
 <p>Run the install command again: it downloads the new image and restarts the container. Your <code>.env</code> and your data are
 kept. By hand:</p>
