@@ -97,6 +97,8 @@ SEARCH_TOOL = ToolSpec(
 
 FINALIZE = ("Stop searching. Using ONLY the database items already retrieved in this conversation, "
             "output the final MealLog JSON now.")
+SEARCH_FIRST = ("Do not answer in words and do not ask questions. Call search_food_db for every food in the text now; "
+                "for unclear words, use the most likely reading.")
 
 
 def analyze_meal(text: str, emit: Emit) -> list[dict]:
@@ -151,6 +153,7 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
     emit("🧠", tr(f"Analyzing “{text}” with {model.label()}", f"Analizzo «{text}» con {model.label()}"))
     messages = [Msg(role="user", text=text)]
     log = None
+    nudged = False
     for step in range(MAX_STEPS):
         tools = [SEARCH_TOOL] if step < MAX_STEPS - 1 else []
         if not tools:
@@ -171,6 +174,15 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
             break
         if not tools:
             break
+        if not seen and not nudged:
+            # answered in words before any search (e.g. a question about an unclear word): one reminder to search,
+            # otherwise the forced answer below has nothing to use and comes back empty
+            print(f"[food] the model answered without searching: {turn.text[:300]!r}", flush=True)
+            emit("↩️", tr("The model answered without searching: asking it to search the foods",
+                          "Il modello ha risposto senza cercare: gli chiedo di cercare gli alimenti"), "warn")
+            nudged = True
+            messages.append(Msg(role="user", text=SEARCH_FIRST))
+            continue
         # text without JSON: one last call that must give the JSON, without tools
         emit("⚠️", tr("The model did not finish: forcing the answer with the results found so far", "Il modello non ha concluso: forzo la risposta con i risultati già trovati"), "warn")
         messages.append(Msg(role="user", text=FINALIZE))
@@ -184,6 +196,12 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
                            f"Il modello non è riuscito a concludere (finish_reason={reason}). Prova a riformulare o semplificare la frase."))
 
     foods = [f for f in log["foods"] if isinstance(f, dict)]
+    if not foods:                         # an empty list is a failure, not a meal: say what the model wrote
+        said = next((m.text.strip() for m in reversed(messages) if m.role == "assistant" and m.text.strip()
+                     and model.parse_json(m.text) is None), "")
+        quote = f": “{said[:300]}”" if said else ""
+        raise RuntimeError(tr(f"The model returned no foods{quote}. Try rephrasing the sentence.",
+                              f"Il modello non ha restituito nessun alimento{quote}. Prova a riformulare la frase."))
     fixed = sum(_ground(f, seen) for f in foods)
     if fixed:
         emit("🔗", tr(f"Fixed ids or values of {fixed} items with the original database data", f"Corretti id o valori di {fixed} voci con i dati originali del DB"), "warn")

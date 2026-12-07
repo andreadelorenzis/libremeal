@@ -70,6 +70,25 @@ def test_text_without_json_forces_the_final_answer_without_tools(fake):
     assert p.calls[2]["tools"] == [] and p.calls[2]["schema"] and p.calls[2]["messages"][-1].text == llm.FINALIZE
 
 
+def test_answer_in_words_before_searching_gets_one_reminder(fake):
+    # e.g. Claude Code asking what an unclear word means instead of searching
+    p = fake(Turn(text="What do you mean by “farro feta dopo”?"),
+             Turn(tool_calls=[ToolCall(id="c1", name="search_food_db", args={"food_name": "banana"})]),
+             Turn(text=json.dumps({"foods": [logged()]})), schema_with_tools=False)
+    steps = []
+    foods = llm.analyze_meal("a banana", lambda icon, text, level="info": steps.append(text))
+    assert [f["name"] for f in foods] == ["Banana"]
+    assert p.calls[1]["messages"][-1].text == llm.SEARCH_FIRST and p.calls[1]["tools"] == ["search_food_db"]
+    assert any("without searching" in s for s in steps)
+
+
+def test_no_foods_is_an_error_with_the_model_words(fake):
+    fake(Turn(text="I don't understand what you ate."), Turn(text="Still unclear."),
+         Turn(text=json.dumps({"foods": []})), schema_with_tools=False)
+    with pytest.raises(RuntimeError, match="no foods: “Still unclear.”"):
+        llm.analyze_meal("hmm", lambda *a, **k: None)
+
+
 def test_unavailable_model_stops_the_analysis(fake, monkeypatch):
     class Down:
         schema_with_tools = False
