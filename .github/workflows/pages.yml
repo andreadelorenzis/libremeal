@@ -1,5 +1,5 @@
 # Landing page (site/) and the install scripts, on GitHub Pages:
-#   https://andreadelorenzis.github.io/libremeal/  ·  /install.sh  ·  /install.ps1
+#   https://libremeal.org/  ·  /install.sh  ·  /install.ps1
 name: pages
 on:
   push:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # LibreMeal installer for Linux and macOS. Docker is the only requirement.
 #
-#   curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
+#   curl -fsSL https://libremeal.org/install.sh | bash
 #
 # Creates ~/libremeal (or $LIBREMEAL_DIR) with docker-compose.yml and .env, generates the access token, asks for
 # an optional Gemini key, picks a free port, starts the container and prints the address.

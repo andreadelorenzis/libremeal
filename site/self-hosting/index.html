@@ -7,10 +7,10 @@
   <meta name="description" content="Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, configuration and troubleshooting.">
   <meta name="theme-color" content="#12171d">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
-  <link rel="canonical" href="https://andreadelorenzis.github.io/libremeal/self-hosting/">
+  <link rel="canonical" href="https://libremeal.org/self-hosting/">
   <meta property="og:title" content="Self-hosting guide · LibreMeal">
   <meta property="og:description" content="Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, configuration and troubleshooting.">
-  <meta property="og:image" content="https://andreadelorenzis.github.io/libremeal/assets/brand/social-preview.png">
+  <meta property="og:image" content="https://libremeal.org/assets/brand/social-preview.png">
   <link rel="stylesheet" href="../style.css">
 </head>
 <body>
@@ -57,10 +57,10 @@ problems.</p>
 <p>One command. It creates a <code>libremeal</code> folder in your home, generates an access token, asks for an optional Gemini key,
 picks a free port, starts the container and prints the address.</p>
 <p><strong>Linux, macOS, Raspberry Pi</strong></p>
-<pre><code class="language-bash">curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
+<pre><code class="language-bash">curl -fsSL https://libremeal.org/install.sh | bash
 </code></pre>
 <p><strong>Windows</strong> (PowerShell)</p>
-<pre><code class="language-powershell">irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
+<pre><code class="language-powershell">irm https://libremeal.org/install.ps1 | iex
 </code></pre>
 <p>Then open the address it prints (<code>http://localhost:8080</code> unless the port was taken). On your home network that's
 all: no account, no password. The install also generates an <strong>access token</strong> (<code>APP_TOKEN</code> in <code>libremeal/.env</code>),

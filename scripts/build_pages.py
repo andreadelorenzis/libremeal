@@ -32,10 +32,10 @@ TEMPLATE = """<!doctype html>
   <meta name="description" content="{desc}">
   <meta name="theme-color" content="#12171d">
   <link rel="icon" href="../icon.svg" type="image/svg+xml">
-  <link rel="canonical" href="https://andreadelorenzis.github.io/libremeal/{folder}/">
+  <link rel="canonical" href="https://libremeal.org/{folder}/">
   <meta property="og:title" content="{title} · LibreMeal">
   <meta property="og:description" content="{desc}">
-  <meta property="og:image" content="https://andreadelorenzis.github.io/libremeal/assets/brand/social-preview.png">
+  <meta property="og:image" content="https://libremeal.org/assets/brand/social-preview.png">
   <link rel="stylesheet" href="../style.css">
 </head>
 <body>

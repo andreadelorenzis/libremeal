@@ -13,7 +13,7 @@
   <a href="https://github.com/andreadelorenzis/libremeal/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/andreadelorenzis/libremeal?style=flat-square&color=2f9e44"></a>
 </p>
 
-**[Website](https://andreadelorenzis.github.io/libremeal/)** ·
+**[Website](https://libremeal.org/)** ·
 **[Install](#quick-start)** ·
 **[Self-hosting guide](docs/self-hosting.md)** ·
 **[Features](#features)** ·
@@ -84,12 +84,12 @@ You need [Docker](https://docs.docker.com/get-docker/). Then one command:
 
 **Linux / macOS / Raspberry Pi**
 ```bash
-curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
+curl -fsSL https://libremeal.org/install.sh | bash
 ```
 
 **Windows** (PowerShell)
 ```powershell
-irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
+irm https://libremeal.org/install.ps1 | iex
 ```
 
 The script creates a `libremeal` folder in your home, generates an access token, asks for an optional
@@ -98,7 +98,7 @@ The script creates a `libremeal` folder in your home, generates an access token,
 on first start. **To update, run the same command again**: your settings and data are kept.
 
 Using it from your phone, backups, every setting and troubleshooting: the
-**[self-hosting guide](docs/self-hosting.md)** (also [on the website](https://andreadelorenzis.github.io/libremeal/self-hosting/)).
+**[self-hosting guide](docs/self-hosting.md)** (also [on the website](https://libremeal.org/self-hosting/)).
 
 <details>
 <summary><b>Docker Compose or docker run, by hand</b></summary>

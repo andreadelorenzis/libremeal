@@ -1,6 +1,6 @@
 # LibreMeal installer for Windows (PowerShell). Docker Desktop is the only requirement.
 #
-#   irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
+#   irm https://libremeal.org/install.ps1 | iex
 #
 # Creates %USERPROFILE%\libremeal (or $env:LIBREMEAL_DIR) with docker-compose.yml and .env, generates the access
 # token, asks for an optional Gemini key ($env:GEMINI_API_KEY skips the question), picks a free port, starts the

@@ -22,13 +22,13 @@ picks a free port, starts the container and prints the address.
 **Linux, macOS, Raspberry Pi**
 
 ```bash
-curl -fsSL https://andreadelorenzis.github.io/libremeal/install.sh | bash
+curl -fsSL https://libremeal.org/install.sh | bash
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
+irm https://libremeal.org/install.ps1 | iex
 ```
 
 Then open the address it prints (`http://localhost:8080` unless the port was taken). On your home network that's
