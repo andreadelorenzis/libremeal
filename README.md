@@ -172,9 +172,11 @@ Usage is at the top of the script.
 | When (dates are guesses) | What |
 |---|---|
 | ✅ Dec 2026 | v0.1: standalone app, installers, English and Italian, import from Health Tracker |
-| Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect |
-| 2027 | Barcode scanning with the phone camera · More languages · MCP server ("log my lunch" from Claude Desktop) · REST API docs |
-| Later | Recipes with per-portion values · meal plans |
+| Dec 2026 | v0.2: diary export to CSV, better meal analysis, no token on the home network |
+| Early 2027 | Barcodes: type one ([#16](https://github.com/andreadelorenzis/libremeal/issues/16)), then read them from meal photos ([#19](https://github.com/andreadelorenzis/libremeal/issues/19)) · Product images in My foods ([#21](https://github.com/andreadelorenzis/libremeal/issues/21)) |
+| Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect ([#3](https://github.com/andreadelorenzis/libremeal/issues/3)) |
+| 2027 | Using it away from home, with HTTPS and live barcode scanning ([#22](https://github.com/andreadelorenzis/libremeal/issues/22)) · More languages ([#17](https://github.com/andreadelorenzis/libremeal/issues/17)) |
+| Later | Better for US users: home-cooked foods and US units ([#20](https://github.com/andreadelorenzis/libremeal/issues/20)) · MCP server ([#23](https://github.com/andreadelorenzis/libremeal/issues/23)) · REST API docs ([#24](https://github.com/andreadelorenzis/libremeal/issues/24)) · Recipes with per-portion values · Meal plans |
 
 Ideas and votes: [issues](https://github.com/andreadelorenzis/libremeal/issues).
 
