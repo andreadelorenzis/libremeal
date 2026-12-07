@@ -47,6 +47,8 @@
         <a class="btn primary" href="#get">Install in one command</a>
         <a class="btn" href="#demo">Try the demo</a>
       </div>
+      <p class="hero-soon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        <span>Not into servers? <b>The Android app is coming</b>: everything on your phone, works offline. <a href="#app">Follow the progress</a></span></p>
     </div>
 
     <div class="demo" aria-label="Animated demo: a sentence becomes two meals with calories and macros">
@@ -186,24 +188,8 @@
 
   <section class="get" id="get">
     <h2>Two ways to run it</h2>
-    <p class="sub">Same app, same diary. Pick the one that fits you.</p>
+    <p class="sub">Same app, same diary. Self-hosted today, on your phone soon.</p>
     <div class="get-grid">
-      <article class="opt">
-        <header><span class="opt-ico" aria-hidden="true">📱</span><div><h3>Mobile app</h3><span class="badge">Coming soon · Android</span></div></header>
-        <p>Everything on your phone: no server, no account, works offline. Your AI key stays on the device.</p>
-        <ul class="ticks">
-          <li>Install the APK and start logging: the <b>Base</b> food database is inside.</li>
-          <li>Export and import your diary any time. No sync between devices.</li>
-          <li>Health Connect, so other apps can read your nutrition.</li>
-        </ul>
-        <div class="tiers" aria-label="Food database sizes">
-          <div><b>Base</b><span>Generic foods and common products</span><i>inside the app</i></div>
-          <div><b>Europe</b><span>Plus European brands and barcodes</span><i>~400 MB</i></div>
-          <div><b>Full</b><span>All 3.16 million foods</span><i>1.9 GB</i></div>
-        </div>
-        <p class="note">Pick a bigger database later, from the app. Change it any time: your diary is kept.</p>
-        <a class="btn" href="https://github.com/andreadelorenzis/libremeal/issues/2">Follow the progress</a>
-      </article>
       <article class="opt main" id="install">
         <header><span class="opt-ico" aria-hidden="true">🖥️</span><div><h3>Self-hosted</h3><span class="badge on">Available now</span></div></header>
         <p>One Docker container on your computer, a home server or a Raspberry Pi. Use it from every device on your network.</p>
@@ -227,6 +213,19 @@
         <p class="note">You need <a href="https://docs.docker.com/get-docker/">Docker</a>. The script asks for an optional
           Gemini key, picks a free port and prints the address. Run it again to update.</p>
         <a class="btn primary" href="self-hosting/">Read the self-hosting guide</a>
+      </article>
+      <article class="opt soon" id="app">
+        <div class="strip">Coming next</div>
+        <div class="soon-body">
+          <header><span class="opt-ico dim" aria-hidden="true">📱</span><div><h3>Android app</h3><span class="badge">Not available yet</span></div></header>
+          <p>Everything on your phone: no server, no account, works offline. Your AI key stays on the device.</p>
+          <ul class="plans">
+            <li>A basic food database inside the app, bigger ones (Europe ~400 MB, all 3.16 million foods 1.9 GB) to download.</li>
+            <li>Export and import your diary any time.</li>
+            <li>Health Connect, so other apps can read your nutrition.</li>
+          </ul>
+          <a class="btn" href="https://github.com/andreadelorenzis/libremeal/issues/2">Follow the progress</a>
+        </div>
       </article>
     </div>
   </section>
