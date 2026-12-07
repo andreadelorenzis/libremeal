@@ -71,12 +71,16 @@ else
   while ! port_free "$PORT"; do PORT=$((PORT + 1)); done
   set_env HOST_PORT "$PORT"
   case "${LANG:-}" in it*) set_env DEFAULT_LANGUAGE it ;; esac
-  say ""
-  say "LibreMeal analyzes meals with an AI model. Gemini has a free tier:"
-  say "  get a key at ${BOLD}https://aistudio.google.com/apikey${RESET} (or press Enter and add it later in $DIR/.env)"
-  KEY="$(ask "Gemini API key: ")"
+  # the key: from GEMINI_API_KEY (unattended installs), else asked on the terminal
+  KEY="${GEMINI_API_KEY:-}"
+  if [ -z "$KEY" ]; then
+    say ""
+    say "LibreMeal analyzes meals with an AI model. Gemini has a free tier:"
+    say "  get a key at ${BOLD}https://aistudio.google.com/apikey${RESET} (or press Enter and add it later in $DIR/.env)"
+    KEY="$(ask "Gemini API key: ")"
+    say ""
+  fi
   [ -n "$KEY" ] && set_env GEMINI_API_KEY "$KEY"
-  say ""
 fi
 
 # 3. start

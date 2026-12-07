@@ -3,7 +3,8 @@
 #   irm https://andreadelorenzis.github.io/libremeal/install.ps1 | iex
 #
 # Creates %USERPROFILE%\libremeal (or $env:LIBREMEAL_DIR) with docker-compose.yml and .env, generates the access
-# token, asks for an optional Gemini key, picks a free port, starts the container and prints the address.
+# token, asks for an optional Gemini key ($env:GEMINI_API_KEY skips the question), picks a free port, starts the
+# container and prints the address.
 # Run it again to update: your .env and data are kept.
 # everything runs in a scriptblock: with irm | iex an exit would close the PowerShell window
 & {
@@ -71,12 +72,16 @@
         while (-not (Test-PortFree $Port)) { $Port++ }
         Set-EnvValue "HOST_PORT" $Port
         if ((Get-Culture).TwoLetterISOLanguageName -eq "it") { Set-EnvValue "DEFAULT_LANGUAGE" "it" }
-        Write-Host ""
-        Write-Host "LibreMeal analyzes meals with an AI model. Gemini has a free tier:"
-        Write-Host "  get a key at https://aistudio.google.com/apikey (or press Enter and add it later in $Dir\.env)"
-        $key = Read-Host "Gemini API key"
+        # the key: from $env:GEMINI_API_KEY (unattended installs), else asked; no console to ask from = add it later
+        $key = $env:GEMINI_API_KEY
+        if (-not $key) {
+            Write-Host ""
+            Write-Host "LibreMeal analyzes meals with an AI model. Gemini has a free tier:"
+            Write-Host "  get a key at https://aistudio.google.com/apikey (or press Enter and add it later in $Dir\.env)"
+            try { $key = Read-Host "Gemini API key" } catch { $key = "" }
+            Write-Host ""
+        }
         if ($key) { Set-EnvValue "GEMINI_API_KEY" $key.Trim() }
-        Write-Host ""
     }
 
     # 3. start
