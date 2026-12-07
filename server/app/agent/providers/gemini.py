@@ -1,7 +1,10 @@
 """Gemini adapter (google-genai), with manual function calling: the loop decides when to run the tools."""
 import base64
+import re
+import time
 import uuid
 
+from .. import waiting
 from ..types import Msg, ProviderError, ToolCall, ToolSpec, Turn
 
 
@@ -13,6 +16,16 @@ def _unb64(s: str | None) -> bytes | None:
     return base64.b64decode(s) if s else None
 
 
+# waits after a 429 before giving up (about two minutes in all); the answer's retryDelay wins when present
+RATE_LIMIT_WAITS = (5, 10, 20, 30, 30, 30)
+
+
+def _retry_delay(e) -> float | None:
+    """Seconds suggested by Gemini in the 429 answer (RetryInfo.retryDelay, e.g. "37s"), at most a minute."""
+    m = re.search(r"retryDelay['\"]?\s*[:=]\s*['\"]?(\d+(?:\.\d+)?)s", str(getattr(e, "details", "") or e))
+    return min(float(m.group(1)), 60) if m else None
+
+
 class GeminiProvider:
     schema_with_tools = True
 
@@ -21,9 +34,10 @@ class GeminiProvider:
         from google.genai import types
         self.model = model
         self.temperature = temperature
-        # free tier: 15 requests per minute; with several meals together it overflows, so retry with a wait
-        retry = types.HttpRetryOptions(attempts=6, initial_delay=4, max_delay=30, exp_base=2,
-                                       http_status_codes=[429, 500, 502, 503, 504])
+        # server errors: retried quietly by the SDK. The request limit (429) is retried in complete(), where the
+        # wait can be shown to the user (the free tier allows a few requests per minute)
+        retry = types.HttpRetryOptions(attempts=4, initial_delay=2, max_delay=15, exp_base=2,
+                                       http_status_codes=[500, 502, 503, 504])
         self.client = genai.Client(api_key=api_key, http_options=types.HttpOptions(retry_options=retry))
 
     # ---------- neutral format -> Gemini ----------
@@ -68,11 +82,17 @@ class GeminiProvider:
                 for t in tools])] if tools else None,
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         )
-        try:
-            resp = self.client.models.generate_content(model=self.model, contents=self._contents(messages),
-                                                       config=config)
-        except errors.APIError as e:
-            raise ProviderError(f"Gemini: {e.message or e}", status=e.code) from e
+        contents = self._contents(messages)
+        for wait in (*RATE_LIMIT_WAITS, None):
+            try:
+                resp = self.client.models.generate_content(model=self.model, contents=contents, config=config)
+                break
+            except errors.APIError as e:
+                if e.code != 429 or wait is None:
+                    raise ProviderError(f"Gemini: {e.message or e}", status=e.code) from e
+                wait = _retry_delay(e) or wait
+                waiting.notify(wait)
+                time.sleep(wait)
 
         turn = Turn()
         cand = (resp.candidates or [None])[0]

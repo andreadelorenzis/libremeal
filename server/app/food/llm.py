@@ -10,6 +10,7 @@ from typing import Callable
 from pydantic import BaseModel, Field
 from sqlmodel import Session
 
+from ..agent import waiting
 from ..agent.types import Msg, ToolSpec
 from ..db import get_engine
 from ..i18n import tr
@@ -108,11 +109,20 @@ SEARCH_FIRST = ("Do not answer in words and do not ask questions. Call search_fo
                 "for unclear words, use the most likely reading.")
 
 
+def rate_limit_notice(emit: Emit):
+    """Hook for waiting.on_rate_limit: shows in the analysis why it stopped (e.g. Gemini free tier per-minute limit)."""
+    def notice(seconds: float):
+        emit("⏳", tr(f"{model.label()} has reached its request limit: trying again in {seconds:.0f} s",
+                     f"{model.label()} ha raggiunto il limite di richieste: riprovo tra {seconds:.0f} s"), "warn")
+    return notice
+
+
 def analyze_meal(text: str, emit: Emit) -> list[dict]:
     """Returns the list of FoodLog (dicts). Raises RuntimeError if the model does not finish,
     ModelUnavailable if the model cannot serve the request."""
     try:
-        return _analyze_meal(text, emit)
+        with waiting.on_rate_limit(rate_limit_notice(emit)):   # also in the worker threads of several meals
+            return _analyze_meal(text, emit)
     except Exception as e:
         u = unavailable(e)
         if u is None:

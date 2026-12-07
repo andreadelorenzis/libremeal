@@ -68,7 +68,10 @@ def _run(analysis_id: int, query: str, plan) -> None:
         _update(analysis_id, apply)
 
     try:
-        meals = plan(query, emit)
+        from ..agent import waiting
+        from .llm import rate_limit_notice
+        with waiting.on_rate_limit(rate_limit_notice(emit)):
+            meals = plan(query, emit)
         finish(status="done", result=json.dumps({"meals": meals, "t": round(time.monotonic() - t0, 2)},
                                                 ensure_ascii=False))
     except Exception as e:

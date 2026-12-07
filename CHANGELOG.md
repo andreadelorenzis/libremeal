@@ -8,6 +8,8 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 - Weekly report: section headings in the user's language and dates in words.
 - The version shown by the app comes from the release tag (0.1.1 still said 0.1.0).
 - New installs ask for no token on the home network (`NO_TOKEN_ON_LAN=true` in `.env`); the guide explains when to turn it off.
+- When Gemini hits its request limit (common on the free tier), the analysis says so and shows how long it waits, instead of looking stuck.
+- Tested: fresh install with `install.sh` on Linux x86 and arm64, in CI every week.
 
 ## [0.1.1] - 2026-12-07
 
