@@ -1,0 +1,54 @@
+# Prototype (#1): can the Python server run inside an Android app? Step 1: build pydantic-core (Rust), which has no
+# Android wheels anywhere, with cibuildwheel for Android (official CPython 3.13 Android builds, PEP 738 tags).
+name: android-proto
+on:
+  push:
+    branches: [proto/android]
+  workflow_dispatch:
+
+jobs:
+  pydantic-core:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64_v8a, target: aarch64-linux-android }
+          - { abi: x86_64, target: x86_64-linux-android }
+    env:
+      PYDANTIC_CORE: "2.50.5"
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Source
+        run: |
+          pip install cibuildwheel==4.3.5
+          pip download "pydantic-core==$PYDANTIC_CORE" --no-binary :all: --no-deps -d sdist
+          tar xf sdist/*.tar.gz
+      - name: Build
+        run: |
+          NDK_BIN="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          TRIPLE_UP=$(echo "${{ matrix.target }}" | tr 'a-z-' 'A-Z_')
+          export "CARGO_TARGET_${TRIPLE_UP}_LINKER=$NDK_BIN/${{ matrix.target }}24-clang"
+          export CARGO_BUILD_TARGET=${{ matrix.target }}
+          export PYO3_CROSS_PYTHON_VERSION=3.13
+          cibuildwheel --platform android pydantic_core-$PYDANTIC_CORE --output-dir wheelhouse
+        env:
+          CIBW_BUILD: cp313-*
+          CIBW_ARCHS: ${{ matrix.abi }}
+          CIBW_BUILD_FRONTEND: build
+          CIBW_XBUILD_TOOLS: cargo rustc rustup
+          CIBW_TEST_SKIP: "*"
+          CIBW_BUILD_VERBOSITY: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pydantic-core-${{ matrix.abi }}
+          path: wheelhouse/*.whl
