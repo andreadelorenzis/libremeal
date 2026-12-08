@@ -178,7 +178,7 @@ Usage is at the top of the script.
 | Feb–Mar 2027 | Recipes and meal prep ([#33](https://github.com/andreadelorenzis/libremeal/issues/33)) · Meal plans and shopping lists ([#34](https://github.com/andreadelorenzis/libremeal/issues/34)) · Diet preferences ([#35](https://github.com/andreadelorenzis/libremeal/issues/35)) · Several people on one server ([#36](https://github.com/andreadelorenzis/libremeal/issues/36)) |
 | Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect ([#3](https://github.com/andreadelorenzis/libremeal/issues/3)) · Apple Health, Garmin and Fitbit ([#37](https://github.com/andreadelorenzis/libremeal/issues/37)) |
 | 2027 | More languages ([#17](https://github.com/andreadelorenzis/libremeal/issues/17)) |
-| Later | Better for US users: home-cooked foods and US units ([#20](https://github.com/andreadelorenzis/libremeal/issues/20)) · MCP server ([#23](https://github.com/andreadelorenzis/libremeal/issues/23)) · REST API docs ([#24](https://github.com/andreadelorenzis/libremeal/issues/24)) |
+| Others | Better for US users: home-cooked foods and US units ([#20](https://github.com/andreadelorenzis/libremeal/issues/20)) · MCP server ([#23](https://github.com/andreadelorenzis/libremeal/issues/23)) · REST API docs ([#24](https://github.com/andreadelorenzis/libremeal/issues/24)) |
 
 Ideas and votes: [issues](https://github.com/andreadelorenzis/libremeal/issues).
 
