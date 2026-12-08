@@ -40,8 +40,9 @@ def binary() -> str | None:
 
 def auth_problem() -> str | None:
     if not binary():
-        return tr("Claude Code is not installed (in the container: INSTALL_CLAUDE_CODE=true and rebuild the image)",
-                  "Claude Code non è installato (nel container: INSTALL_CLAUDE_CODE=true e ricostruire l'immagine)")
+        from ...claude_setup import problem
+        return problem() or tr("Claude Code is not installed (INSTALL_CLAUDE_CODE=true in the .env file, then restart)",
+                               "Claude Code non è installato (INSTALL_CLAUDE_CODE=true nel file .env, poi riavvia)")
     if os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
         return None
     config_dir = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")

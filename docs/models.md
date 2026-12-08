@@ -15,7 +15,7 @@ Without a `data/models.json` file the list is:
 |---|---|
 | Gemini (`GEMINI_MODEL`, default `gemini-3.5-flash-lite`) | `GEMINI_API_KEY`, free tier available at [Google AI Studio](https://aistudio.google.com/apikey) |
 | Claude Sonnet 5.5, Claude Haiku 5.5 | `ANTHROPIC_API_KEY` from [console.anthropic.com](https://console.anthropic.com) |
-| Claude Sonnet / Haiku (subscription) | Claude Code in the image and `CLAUDE_CODE_OAUTH_TOKEN` (below) |
+| Claude Sonnet / Haiku (subscription) | `INSTALL_CLAUDE_CODE=true` and `CLAUDE_CODE_OAUTH_TOKEN` (below) |
 
 Only Gemini and Claude through the subscription can describe photos.
 
@@ -28,11 +28,15 @@ With a Claude Pro or Max subscription you can skip the API key: the server runs
 [Claude Code](https://code.claude.com) in headless mode (`claude -p`) as a plain model, with no tools of its own,
 no settings and no MCP servers.
 
-1. In `.env`: `INSTALL_CLAUDE_CODE=true`, then build the image locally: clone the repository and run
-   `docker compose up -d --build` (the image grows by about 200 MB).
-2. On a computer where Claude Code is logged in with your account, run `claude setup-token` and put the token
-   in `CLAUDE_CODE_OAUTH_TOKEN`. Restart the container.
+1. On a computer where Claude Code is logged in with your account, run `claude setup-token`.
+2. In `.env`: `INSTALL_CLAUDE_CODE=true` and the token in `CLAUDE_CODE_OAUTH_TOKEN`. Restart the container
+   (`docker compose up -d`).
 3. Pick **Claude Sonnet (subscription)** in Settings, for everything and/or for the photos.
+
+Claude Code is not in the published image: it is Anthropic's program, so the container downloads it from Anthropic
+with their install script when it starts (about 200 MB, a minute or so; Settings says when it is ready). A restart
+keeps it; after an update the new container downloads it again. If you build the image yourself, the build argument
+of the same name bakes it in.
 
 Each call starts a Claude Code process, so it takes a couple of seconds longer than the API, and the usage counts
 toward your subscription limits. `ANTHROPIC_API_KEY` is never passed to Claude Code, so it does not bill the API.

@@ -5,6 +5,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 ## [Unreleased]
 
 - Settings shows the running version at the bottom, with a link to its release notes.
+- Claude with your subscription works with the published image: `INSTALL_CLAUDE_CODE=true` in `.env` and a restart, and the container installs Claude Code from Anthropic at start (no local build).
 
 ## [0.2.0] - 2026-12-07
 

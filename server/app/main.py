@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from . import ai_models, assets, backup, config, food, goals, i18n, report
+from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, report
 from .db import get_engine
 from .deps import token_required
 from .errors import ServiceError
@@ -38,6 +38,7 @@ async def lifespan(_app):
     assets.start()                               # food DB, if missing in data/
     report.start_scheduler()
     backup.start_scheduler()
+    claude_setup.start()                         # Claude Code, if INSTALL_CLAUDE_CODE=true and missing
     yield
 
 
