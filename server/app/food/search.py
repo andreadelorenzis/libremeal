@@ -67,19 +67,22 @@ def barcode_candidates(code: str) -> list[str]:
     return out
 
 
-def food_by_barcode(code: str) -> dict | None:
-    """The product with this barcode in the food database, in the same shape as a search_foods row, or None."""
-    ids = barcode_candidates(code)
-    if not ids:
-        return None
+def food_by_id(food_id: str) -> dict | None:
+    """The food database row with exactly this id (barcode or FDC id), in the shape of a search_foods row."""
     cols = ("id", "name", "brand", "serving_size_g", "calories_100g", "protein_100g", "carbs_100g", "fat_100g",
             "fiber_100g")
-    conn = _local_conn()
-    for i in ids:
-        row = conn.execute(f"SELECT {', '.join(cols)} FROM foods WHERE id = ?", (i,)).fetchone()
-        if row:
-            r = {k: (float(v) if k in NUMERIC and v is not None else v) for k, v in zip(cols, row)}
-            return {**r, "score": 0.0, "source": "db", "kind": "food"}
+    row = _local_conn().execute(f"SELECT {', '.join(cols)} FROM foods WHERE id = ?", (str(food_id),)).fetchone()
+    if not row:
+        return None
+    r = {k: (float(v) if k in NUMERIC and v is not None else v) for k, v in zip(cols, row)}
+    return {**r, "score": 0.0, "source": "db", "kind": "food"}
+
+
+def food_by_barcode(code: str) -> dict | None:
+    """The product with this barcode in the food database, in the same shape as a search_foods row, or None."""
+    for i in barcode_candidates(code):
+        if row := food_by_id(i):
+            return row
     return None
 
 

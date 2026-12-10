@@ -373,6 +373,25 @@ function DayCard() {
     <div class="foot"><span>${g.allDef ? `${t("Obiettivi predefiniti")} · ${GOAL_TYPES[g.type] || g.type}` : `${GOAL_TYPES[g.type] || g.type} · ${MACROS.some((k) => g.isDef[k]) ? t("obiettivi personali, gli altri della dieta sana") : t("obiettivi personali")}`}</span>
       <button class="btn sm" onClick=${() => (goalsOpen.value = true)}>${t("Modifica obiettivi")}</button></div></section>`;
 }
+// ---------- proposals from an AI assistant (MCP): nothing is logged until approved here ----------
+function Proposals() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick((x) => x + 1), 20000); return () => clearInterval(id); }, []);
+  const r = useApi(`/api/proposals?t=${tick}`, { keep: true }), list = r.data?.proposals || [];
+  if (!list.length) return null;
+  const decide = async (p, approve) => {
+    try {
+      const out = await send("POST", `/api/proposals/${p.id}`, { approve });
+      if (out.status === "failed") fail(t("Proposta non applicata"), out.result?.error || "");
+      else notify(approve ? t("Proposta applicata") : t("Proposta rifiutata"));
+    } catch (e) { fail(t("Decisione non salvata"), e); }
+  };
+  return html`<${Panel} cls="proposals" title=${html`${t("Proposte dell'assistente")} <small>(${list.length})</small>`}>
+    <p class="note" style="padding:8px 12px 0">${t("Un assistente IA collegato via MCP propone queste modifiche: non sono ancora registrate.")}</p>
+    ${list.map((p) => html`<div class="proposal" key=${p.id}><div><b>${p.title}</b>${p.details.length > 0 && html`<ul>${p.details.map((d) => html`<li>${d}</li>`)}</ul>`}</div>
+      <div class="actions"><button class="btn sm" onClick=${() => decide(p, false)}>${t("Rifiuta")}</button><button class="btn sm primary" onClick=${() => decide(p, true)}>${t("Approva")}</button></div></div>`)}<//>`;
+}
+
 // ---------- water: +250 / +500 ml, total of the day against the goal, undo ----------
 function WaterCard() {
   const d = day.value, r = useApi(`/api/water?date=${d}`), w = r.data;
@@ -401,6 +420,6 @@ function Quick() {
 export function MealLog() {
   useEffect(() => { loadFood().catch((e) => fail(t("Pasti non caricati"), e)); }, []);
   if (!meals.value) return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Loading} />`;
-  return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Cmd} />
+  return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Proposals} /><${Cmd} />
     <div class="cols"><div class="stack"><${DayPanel} /></div><aside class="side first"><${DayCard} /><${WaterCard} /><${Quick} /></aside></div><${FoodOverlays} />`;
 }

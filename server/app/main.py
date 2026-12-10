@@ -5,9 +5,10 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.routing import Route
 from sqlmodel import Session
 
-from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, report, water, weight
+from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, mcp_server, prefs, proposals, report, water, weight
 from .db import get_engine
 from .deps import token_required
 from .errors import ServiceError
@@ -41,7 +42,8 @@ async def lifespan(_app):
     report.start_scheduler()
     backup.start_scheduler()
     claude_setup.start()                         # Claude Code, if INSTALL_CLAUDE_CODE=true and missing
-    yield
+    async with mcp_server.endpoint.lifespan():   # MCP server on /mcp (mcp_server.py)
+        yield
 
 
 app = FastAPI(title="LibreMeal", version=VERSION, lifespan=lifespan)
@@ -54,6 +56,10 @@ app.include_router(backup.router)
 app.include_router(prefs.router)
 app.include_router(water.router)
 app.include_router(weight.router)
+app.include_router(proposals.router)
+
+from . import openapi  # noqa: E402
+openapi.install(app)
 
 
 @app.exception_handler(ServiceError)
@@ -82,6 +88,10 @@ class WebFiles(StaticFiles):
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
+
+# MCP endpoint (POST /mcp), before the static app
+app.router.routes.append(Route("/mcp", endpoint=mcp_server.endpoint))
+app.router.routes.append(Route("/mcp/", endpoint=mcp_server.endpoint))
 
 # the static web app must be mounted last, so it does not shadow /api
 app.mount("/", WebFiles(directory=config.WEB_DIR, html=True), name="web")

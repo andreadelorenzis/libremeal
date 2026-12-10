@@ -470,4 +470,13 @@ export const EN = {
   "No": "No",
   "Obiettivo d'acqua": "Water goal",
   "Al giorno. Riferimenti EFSA: 2 L per le donne, 2,5 L per gli uomini, da bevande e cibo insieme.": "Per day. EFSA references: 2 L for women, 2.5 L for men, from drinks and food together.",
+  // MCP proposals
+  "Proposta non applicata": "Proposal not applied",
+  "Proposta applicata": "Proposal applied",
+  "Proposta rifiutata": "Proposal rejected",
+  "Decisione non salvata": "Decision not saved",
+  "Proposte dell'assistente": "Assistant's proposals",
+  "Un assistente IA collegato via MCP propone queste modifiche: non sono ancora registrate.": "An AI assistant connected through MCP proposes these changes: they are not logged yet.",
+  "Rifiuta": "Reject",
+  "Approva": "Approve",
 };

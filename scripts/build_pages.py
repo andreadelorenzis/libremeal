@@ -21,6 +21,7 @@ PAGES = {
                         "Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, "
                         "configuration and troubleshooting."),
     "privacy.md": ("privacy", "Privacy", "What LibreMeal and its website collect: nothing. What goes to the AI provider you choose."),
+    "api.md": ("api", "API", "LibreMeal's REST API and MCP server: authentication, stable endpoints and examples."),
 }
 
 TEMPLATE = """<!doctype html>

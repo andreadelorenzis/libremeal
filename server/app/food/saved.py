@@ -176,11 +176,12 @@ def _scaled(it: dict, factor: float) -> dict:
     return {**it, "amount": round(it["amount"] * factor, 2), "amount_g": round(it["amount_g"] * factor, 2)}
 
 
-def _log(session: Session, items: list[dict], where: ApplyIn, raw_text: str, saved_meal_id: int | None = None) -> dict:
+def _log(session: Session, items: list[dict], where: ApplyIn, raw_text: str, saved_meal_id: int | None = None,
+         source: str = "saved") -> dict:
     """Adds the items to the meal of that type on that day, or creates the meal. Also returns how to undo."""
     day_ = where.day or meal_day.now_local().date()
     at = meal_day.meal_datetime(where.meal_type, day_, where.time)
-    return service.log_meal(session, MealIn(eaten_at=at, meal_type=where.meal_type, raw_text=raw_text, source="saved",
+    return service.log_meal(session, MealIn(eaten_at=at, meal_type=where.meal_type, raw_text=raw_text, source=source,
                                             saved_meal_id=saved_meal_id, items=[MealItemIn(**i) for i in items]))
 
 def saved_items(session: Session, saved_id: int, factor: float = 1.0) -> list[dict]:

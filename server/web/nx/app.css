@@ -643,3 +643,9 @@ table.sess tr.blk .tag { margin-left: 8px; text-transform: none; letter-spacing:
 .weight-top > div { display: grid; gap: 2px; }
 .weight-top b { font-size: 1.15rem; font-weight: 500; }
 @media (max-width: 560px) { .weight-top { grid-template-columns: 1fr 1fr; } .weight-top > div:last-child { grid-column: 1 / -1; } }
+
+/* proposals from an MCP client (food.js Proposals) */
+.proposals { border-color: var(--accent); }
+.proposal { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--rule-soft); flex-wrap: wrap; }
+.proposal ul { margin: 4px 0 0; padding-left: 18px; font-size: .86rem; color: var(--muted); }
+.proposal .actions { margin: 0; }

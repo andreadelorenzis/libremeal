@@ -148,3 +148,16 @@ class WaterEntry(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     at: NaiveDatetime = Field(index=True)
     ml: int
+
+
+class Proposal(SQLModel, table=True):
+    """A change proposed by an MCP client (proposals.py): applied only when the user approves it in the app."""
+    id: int | None = Field(default=None, primary_key=True)
+    tool: str
+    args: str = "{}"                         # JSON: the arguments frozen by the preview, applied as they are
+    title: str = ""
+    details: str = "[]"                      # JSON list of lines shown in the app
+    status: str = Field(default="pending", index=True)   # pending | approved | rejected | failed
+    result: str = ""                         # JSON of what was done, or the error
+    created_at: NaiveDatetime = Field(default_factory=utcnow)
+    decided_at: NaiveDatetime | None = None
