@@ -1,5 +1,5 @@
 // Meals → Analysis: score, averages against goal, trend, meal type, most frequent, supplements, AI report.
-import { html, signal, useState, useEffect, ls, n0, n1, short, addDays, todayKey, useApi, go, fail, PageHead, Panel, Seg, Spark, Bars, HBars, Wait, Loading, t, tn, mealLabel } from "../lib.js";
+import { html, signal, useState, useEffect, ls, n0, n1, n2, short, addDays, todayKey, dateOf, keyOf, useApi, go, fail, send, notify, PageHead, Panel, Seg, Spark, Bars, Line, HBars, Wait, Loading, IconBtn, Dialog, usePage, F, t, tn, mealLabel } from "../lib.js";
 import { MACROS, LABEL, UNIT, MEAL_TYPES, fmtK, qty, daily, goals, loadFood } from "./food_common.js";
 import { TABS, day } from "./food.js";
 import { Report } from "../report.js";
@@ -92,14 +92,90 @@ function KcalChart() {
       <div class="muted" style="font-size:.75rem;margin-top:4px">${t("Tratteggio: obiettivo. Media sui giorni registrati. Clic su un giorno per aprirlo nel Registro.")}</div></div><//>`;
 }
 
+// ---------- water ----------
+function WaterPanel() {
+  const r = useApi("/api/water/daily?days=30");
+  if (!r.data) return null;
+  const w = r.data, today = todayKey();
+  if (!w.days_logged) return null;                 // nothing logged: no panel
+  return html`<${Panel} title=${html`${t("Acqua")} <small>(${t("30 giorni")})</small>`} right=${html`<span class="right">${t("media {n} ml", { n: n0(w.average_ml) })} · ${t("{a} di {b} giorni all'obiettivo", { a: w.days_at_goal, b: w.days_logged })}</span>`}>
+    <div class="chart-pad"><${Bars} labels=${w.days.map((x) => (x.date === today ? t("oggi") : short(x.date)))} series=${[{ label: t("Acqua"), color: "var(--water, #3b82f6)", values: w.days.map((x) => x.ml) }]} goal=${w.goal_ml} height=${130} every=${5} unit=" ml" />
+      <div class="muted" style="font-size:.75rem;margin-top:4px">${t("Tratteggio: obiettivo. Media sui giorni con acqua registrata.")}</div></div><//>`;
+}
+
+// ---------- progress: weight with moving average, weekly rate, calories against the target ----------
+const wRange = signal(Number(ls.get("weightRange", 91)));
+const dayNum = (k) => Math.round(dateOf(k).getTime() / 86400000);
+const numDay = (n) => keyOf(new Date(n * 86400000 + 12 * 3600000));
+function WeightDialog({ entry, onClose }) {
+  const [f, setF] = useState(() => ({ day: entry?.day || todayKey(), value: entry?.value ?? "", waist_cm: entry?.waist_cm ?? "", body_fat_pct: entry?.body_fat_pct ?? "" }));
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const num = (v) => (v === "" || v == null ? null : Number(String(v).replace(",", ".")));
+  const save = async () => {
+    try { await send("PUT", `/api/weight/${f.day}`, { value: num(f.value), waist_cm: num(f.waist_cm), body_fat_pct: num(f.body_fat_pct) }); notify(t("Peso salvato")); onClose(); }
+    catch (e) { fail(t("Peso non salvato"), e); }
+  };
+  return html`<${Dialog} title=${entry ? t("Peso del {day}", { day: short(entry.day) }) : t("Registra il peso")} onClose=${onClose} onSubmit=${save}>
+    <div class="f2"><label>${t("Giorno")} <input class="field" id="w-day" type="date" max=${todayKey()} value=${f.day} onChange=${set("day")} required disabled=${!!entry} /></label>
+      <label>${t("Peso (kg)")} <input class="field" id="w-kg" type="number" step="0.1" min="25" max="400" value=${f.value} onInput=${set("value")} required autoFocus /></label></div>
+    <div class="f2"><label>${t("Vita (cm, facoltativo)")} <input class="field" id="w-waist" type="number" step="0.5" min="30" max="250" value=${f.waist_cm} onInput=${set("waist_cm")} /></label>
+      <label>${t("Grasso corporeo (%, facoltativo)")} <input class="field" id="w-bf" type="number" step="0.1" min="2" max="70" value=${f.body_fat_pct} onInput=${set("body_fat_pct")} /></label></div>
+    <p class="note">${t("Un valore al giorno: se quel giorno c'è già, lo sostituisce. Pesati alla stessa ora, meglio al mattino.")}</p>
+    <div class="actions"><button type="button" class="btn" onClick=${onClose}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`;
+}
+function WeightPanel() {
+  const days = wRange.value, r = useApi(`/api/weight?days=${days}`, { keep: true });
+  const [dlg, setDlg] = useState(null);
+  const h = r.data, list = h ? [...h.entries].reverse() : [];
+  const { part, pager } = usePage(list, 8);
+  const del = async (e) => { try { await send("DELETE", `/api/weight/${e.day}`); notify(t("Peso del {day} eliminato", { day: short(e.day) })); } catch (err) { fail(t("Non eliminato"), err); } };
+  const rate = h?.rate, [lo, hi] = h?.target_range_pct || [null, null];
+  const inRange = rate && lo != null && rate.pct_per_week >= lo && rate.pct_per_week <= hi;
+  const pct = (v) => `${v > 0 ? "+" : ""}${n2(v)}%`;
+  const extra = (k) => h?.entries.some((e) => e[k] != null);
+  return html`<${Panel} title=${t("Peso")} right=${html`<${Seg} tiny value=${days} onChange=${(v) => { wRange.value = v; ls.set("weightRange", String(v)); }} label=${t("Periodo")} options=${[[28, t("4 sett.")], [91, t("3 mesi")], [365, t("1 anno")], [0, t("tutto")]]} />
+      <button class="btn primary sm" onClick=${() => setDlg({ entry: null })}>+ ${t("Peso")}</button>`}>
+    ${!h ? html`<div class="empty">${t("Caricamento…")}</div>` : !h.entries.length ? html`<div class="empty">${t("Nessun peso in questo periodo. Registralo con + Peso.")}</div>` : html`
+      <div class="pad weight-top">
+        <div><span class="muted small">${t("Ultimo")}</span><b class="mono">${n1(h.latest)} kg</b></div>
+        <div><span class="muted small">${t("Media 7 giorni")}</span><b class="mono">${n1(h.entries[h.entries.length - 1].avg)} kg</b></div>
+        <div><span class="muted small">${t("Ritmo (4 settimane)")}</span><b class="mono">${rate ? `${rate.kg_per_week > 0 ? "+" : ""}${n2(rate.kg_per_week)} kg` : "–"}</b>
+          <small class="muted">${rate ? `${pct(rate.pct_per_week)} ` : ""}${t("a settimana")}${lo != null ? ` · ${t("obiettivo da {a} a {b}", { a: pct(lo), b: pct(hi) })}` : ""}${rate ? ` · ${inRange ? t("nell'intervallo") : t("fuori dall'intervallo")}` : ""}</small></div></div>
+      <div class="chart-pad"><${Line} height=${190} unit=" kg" xFmt=${(n) => short(numDay(n))} yFmt=${(v) => n1(v)}
+        series=${[{ color: "var(--accent)", points: h.entries.map((e) => [dayNum(e.day), e.avg]) }, { color: "var(--muted)", dots: true, points: h.entries.map((e) => [dayNum(e.day), e.value]) }]} />
+        <div class="legend"><span><i style="background:var(--accent)"></i>${t("media mobile 7 giorni")}</span><span><i style="background:var(--muted)"></i>${t("pesate")}</span></div></div>
+      ${(extra("waist_cm") || extra("body_fat_pct")) && html`<div class="chart-pad grid2">
+        ${extra("waist_cm") && html`<div><div class="lab-up">${t("Vita (cm)")}</div><${Line} height=${110} xFmt=${(n) => short(numDay(n))} yFmt=${(v) => n1(v)} unit=" cm" series=${[{ color: "var(--m-carbs)", points: h.entries.filter((e) => e.waist_cm != null).map((e) => [dayNum(e.day), e.waist_cm]) }]} /></div>`}
+        ${extra("body_fat_pct") && html`<div><div class="lab-up">${t("Grasso corporeo (%)")}</div><${Line} height=${110} xFmt=${(n) => short(numDay(n))} yFmt=${(v) => n1(v)} unit="%" series=${[{ color: "var(--m-fat)", points: h.entries.filter((e) => e.body_fat_pct != null).map((e) => [dayNum(e.day), e.body_fat_pct]) }]} /></div>`}</div>`}
+      <details class="more"><summary>${t("Pesate ({n})", { n: list.length })}</summary><table><tbody>${part.map((e) => html`<tr class="hov" key=${e.day}>
+        <td>${F.wd.format(dateOf(e.day))}</td><td class="n mono"><b>${n1(e.value)}</b> kg</td><td class="n muted small">${[e.waist_cm != null && `${n1(e.waist_cm)} cm`, e.body_fat_pct != null && `${n1(e.body_fat_pct)}%`].filter(Boolean).join(" · ")}</td>
+        <td class="acts"><${IconBtn} icon="edit" tip=${t("Modifica")} onClick=${() => setDlg({ entry: e })} /><${IconBtn} icon="trash" kind="danger" tip=${t("Elimina")} onClick=${() => del(e)} /></td></tr>`)}</tbody></table>${pager}</details>`}
+    ${dlg && html`<${WeightDialog} entry=${dlg.entry} onClose=${() => setDlg(null)} />`}<//>`;
+}
+function ProgressPanel() {
+  const weeks = { 28: 4, 91: 13, 365: 52, 0: 52 }[wRange.value] || 13, r = useApi(`/api/weight/progress?weeks=${weeks}`, { keep: true });
+  if (!r.data) return null;
+  const ws = r.data.weeks, label = (w) => short(w.week_start);
+  if (!ws.some((w) => w.kcal != null)) return null;
+  const trend = ws.filter((w) => w.weight_trend != null);
+  return html`<${Panel} title=${t("Calorie e peso, settimana per settimana")}><div class="chart-pad">
+    <div class="muted small" style="margin-bottom:6px">${t("Media delle calorie nei giorni registrati, tratteggio = obiettivo")}</div>
+    <${Bars} labels=${ws.map(label)} series=${[{ label: "kcal", color: "var(--accent)", values: ws.map((w) => w.kcal || 0) }]} goal=${r.data.target_kcal} height=${150} every=${Math.ceil(ws.length / 8)} unit=" kcal" highlightLast=${true} />
+    ${trend.length > 1 && html`<div class="muted small" style="margin:10px 0 6px">${t("Peso (media 7 giorni) a fine settimana")}</div>
+      <${Line} height=${110} unit=" kg" xFmt=${(n) => short(numDay(n))} yFmt=${(v) => n1(v)} series=${[{ color: "var(--m-protein)", points: trend.map((w) => [dayNum(w.week_start), w.weight_trend]) }]} />`}
+    <p class="note">${t("Se il peso non si muove come vuoi, guarda prima qui: calorie sopra o sotto l'obiettivo, e quanti giorni sono registrati davvero.")}</p></div><//>`;
+}
+
 export function Stats() {
   const per = period.value;
   const r = useApi([`/api/food/stats/trends?period=${per}&n=12`, `/api/food/stats/summary?period=${per}`], { keep: true });
   return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food/stats" sub=${t("Come cambia la tua alimentazione nel tempo.")} />
     <${ScorePanel} />
     <${KcalChart} />
+    <h2 class="sec-title">${t("Progressi")}</h2>
+    <div class="grid2"><${WeightPanel} /><${ProgressPanel} /></div>
     <div><${Seg} value=${per} onChange=${(v) => { period.value = v; ls.set("foodStatsPeriod", v); }} label=${t("Periodo")} options=${[["week", t("Settimane")], ["month", t("Mesi")]]} /></div>
     <${Wait} r=${r}>${([tr, s]) => html`<div class="grid2"><${SummaryPanel} s=${s} /><${TrendPanel} tr=${tr} /></div>
       <div class="grid2"><${TypesPanel} tr=${tr} /><${TopPanel} /></div>`}<//>
-    <${SuppCalendar} /><${Report} base="/api/nutrition" title=${t("Report dell'alimentazione")} />`;
+    <${WaterPanel} /><${SuppCalendar} /><${Report} base="/api/nutrition" title=${t("Report dell'alimentazione")} />`;
 }

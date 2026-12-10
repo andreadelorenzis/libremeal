@@ -68,6 +68,8 @@ class CatalogIn(BaseModel):
     fat_100g: float = Field(0, ge=0, le=100)
     fiber_100g: float = Field(0, ge=0, le=100)
     notes: str = ""
+    ref_id: str | None = Field(None, max_length=40)      # barcode / FDC id in the food database
+    brand: str | None = Field(None, max_length=200)
 
     @field_validator("name", "aliases", "default_unit", "notes", mode="before")
     @classmethod
@@ -380,15 +382,27 @@ def export_meals_csv(session: Session, start: date | None = None, end: date | No
         "date", "time", "meal type", "food", "kind", "brand",
         "amount", "unit", "grams", "kcal", "protein", "carbs", "fat", "fiber", "source",
     ])
-    for meal in reversed(meals):
+    rows = []
+    for meal in meals:
         dt = local(meal.eaten_at)
-        d, tm = dt.date().isoformat(), dt.strftime("%H:%M")
         for item in by_meal[meal.id]:
-            writer.writerow([
-                d, tm, meal_name(meal.meal_type or ""), item.name, item.kind or "", item.brand or "",
-                item.amount, item.unit, item.amount_g, item.calories,
-                item.protein, item.carbs, item.fat, item.fiber, item.source,
-            ])
+            rows.append((dt, [dt.date().isoformat(), dt.strftime("%H:%M"), meal_name(meal.meal_type or ""), item.name,
+                              item.kind or "", item.brand or "", item.amount, item.unit, item.amount_g, item.calories,
+                              item.protein, item.carbs, item.fat, item.fiber, item.source]))
+    # water (water.py): rows of kind "water", in ml, no nutrients
+    from ..models import WaterEntry
+    lo, hi = day_bounds(start, end)
+    q = select(WaterEntry)
+    if lo:
+        q = q.where(WaterEntry.at >= lo)
+    if hi:
+        q = q.where(WaterEntry.at < hi)
+    for w in session.exec(q).all():
+        dt = local(w.at)
+        rows.append((dt, [dt.date().isoformat(), dt.strftime("%H:%M"), "", tr("Water", "Acqua"), "water", "", w.ml, "ml",
+                          w.ml, 0, 0, 0, 0, 0, "water"]))
+    for _dt, row in sorted(rows, key=lambda r: r[0]):
+        writer.writerow(row)
     return "\ufeff" + buf.getvalue()
 
 

@@ -143,9 +143,17 @@ def transcribe_audio(file: UploadFile):
         raise HTTPException(502, tr(f"Transcription failed: {e}", f"Trascrizione non riuscita: {e}"))
 
 
-@router.post("/api/food/photo", dependencies=[Depends(require_dashboard), Depends(require_food)])
+def require_food_db():
+    if not food.db_ready():
+        raise HTTPException(503, tr("Food database not available yet: it downloads on first start (FOOD_DB_URL in the .env file)", "DB alimenti non ancora disponibile: si scarica al primo avvio (FOOD_DB_URL nel file .env)"))
+
+
+@router.post("/api/food/photo", dependencies=[Depends(require_dashboard), Depends(require_food_db)])
 def describe_photo(file: UploadFile, note: str = Form("", max_length=4000)):
-    """Meal photo -> text description (Gemini, or Claude if it is the meals model), to check and then analyze like a typed meal."""
+    """Meal photo -> text description (Gemini, or Claude if it is the meals model), to check and then analyze like a
+    typed meal. First the barcodes in the photo are read (no AI): the products found are passed to the photo model,
+    which writes them with their code in brackets. Without a photo model, only the products found come back
+    ("text" empty), for the review step."""
     data = file.file.read(MAX_IMAGE_BYTES + 1)
     if not data:
         raise HTTPException(400, tr("Empty photo", "Foto vuota"))
@@ -154,11 +162,25 @@ def describe_photo(file: UploadFile, note: str = Form("", max_length=4000)):
     mime = (file.content_type or "image/jpeg").split(";")[0]
     if not mime.startswith("image/"):
         raise HTTPException(415, tr("The file is not an image", "Il file non è un'immagine"))
+    from .barcodes import read_barcodes
+    from .images import remember_photo
     from .model import ModelUnavailable, describe_photo as describe, photo_problem
+    from .search import food_by_barcode
+    barcodes, products = [], []
+    for code in read_barcodes(data):
+        row = food_by_barcode(code)
+        barcodes.append({"code": code, "found": row is not None, "name": row["name"] if row else None,
+                         "brand": row.get("brand") if row else None})
+        if row:
+            products.append(row)
+            remember_photo(row["id"], data, mime)
+    out = {"text": "", "barcodes": barcodes, "products": products}
     if (p := photo_problem()) is not None:
+        if products:
+            return out                            # no photo model: the products go straight to the review step
         raise HTTPException(503, p.capitalize())
     try:
-        return {"text": describe(data, mime, note)}
+        return {**out, "text": describe(data, mime, note, products)}
     except ModelUnavailable as e:
         raise HTTPException(503, str(e))
     except Exception as e:
@@ -304,6 +326,34 @@ def search_food(q: str = Query(min_length=2, max_length=100), session: Session =
         found, errors = search_foods(q, top_k=8)
         rows += found
     return {"results": rows, "errors": [str(e) for e in errors]}
+
+
+@router.get("/api/food/foods/{code}", dependencies=[Depends(require_dashboard)])
+def food_by_barcode(code: str):
+    """A product of the food database by its barcode (EAN-13, EAN-8, UPC-A, UPC-E as 8-14 digits). No AI model needed."""
+    if not food.db_ready():
+        raise HTTPException(503, tr("Food database not available yet", "DB alimenti non ancora disponibile"))
+    from .search import barcode_candidates, food_by_barcode as lookup
+    if not barcode_candidates(code):
+        raise HTTPException(400, tr("A barcode has 8 to 14 digits", "Un codice a barre ha da 8 a 14 cifre"))
+    row = lookup(code)
+    if row is None:
+        raise HTTPException(404, tr("No product with this barcode in the food database",
+                                    "Nessun prodotto con questo codice a barre nel DB alimenti"))
+    return row
+
+
+@router.get("/api/food/images/{code}")
+def product_image(code: str):
+    """Front photo of a product by barcode (cached copy of Open Food Facts, or a meal photo of the user).
+    Header X-Image-Source: off (CC BY-SA, attribution to show) or photo. 404 = no photo: show a placeholder."""
+    from .images import product_image as find
+    found = find(code)
+    if found is None:
+        raise HTTPException(404, tr("No photo for this product", "Nessuna foto per questo prodotto"))
+    data, source = found
+    return Response(content=data, media_type="image/jpeg",
+                    headers={"X-Image-Source": source, "Cache-Control": "private, max-age=86400"})
 
 
 # ---------- food groups ----------

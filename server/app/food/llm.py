@@ -17,7 +17,7 @@ from ..i18n import tr
 from . import model
 from .catalog import search_catalog
 from .lookup import remember
-from .search import search_foods
+from .search import food_by_barcode, search_foods
 from .groups import DESCRIPTION as FOOD_GROUP_DESCRIPTION
 from .groups import normalize as normalize_group
 from .service import normalize_unit
@@ -31,7 +31,8 @@ MAX_STEPS = 5
 class FoodLog(BaseModel):
     ref_id: str = Field(description="The exact 'id' of the chosen search result (barcode, FDC id or 'catalog:<n>').")
     source: str = Field(description="The 'source' of the chosen result: 'catalog' or 'db'.")
-    kind: str = Field(description="'supplement' for supplements (creatine, vitamins, capsules...), otherwise 'food'.")
+    kind: str = Field(description="'supplement' for supplements (creatine, vitamins, capsules...), 'water' for plain "
+                                  "water, otherwise 'food'.")
     name: str = Field(description="The exact name from the search result.")
     brand: str = Field(description="The exact brand from the search result (empty string if none).")
     amount: float = Field(description="The quantity in `unit` (e.g. 6 for '6g', 1 for '1 banana', 30 for '2 cucchiai' -> 30 g, "
@@ -89,7 +90,14 @@ SYSTEM_INSTRUCTION = (
     "Keep `amount` and `unit` as stated by the user (e.g. 6 g, 400 mg, 2 capsule, 1000 UI). If the user gives no dose and the "
     "catalog result has a `default_amount`, use `default_amount` and `default_unit`. For `amount_g`: mg -> divide by 1000; "
     "capsules or other units -> use the result's `notes` (e.g. '1 capsula ≈ 1 g'), otherwise 0.\n"
-    "6. MATH: Calculate `final_x = (base_x_100g * amount_g) / 100` for calories, protein, carbs, fat and fiber. "
+    "6. BARCODES: when a food in the text has a code in square brackets (e.g. 'Fage yogurt 0% [5201054016305] 170 g'), "
+    "call `search_food_db` with that code as `barcode` and the name without the code as `food_name`. The result "
+    "found by barcode is the exact product: choose it.\n"
+    "7. WATER: plain water (still or sparkling, e.g. 'a glass of water', '1.5 l of water today') is not a food: do NOT search it. "
+    "Output it with kind 'water', unit 'ml', amount = amount_g = the millilitres (a glass = 200, a bottle = 500, "
+    "'1.5 l' = 1500), name 'Water' in the user's language, ref_id and brand empty, source 'water', food_group '', "
+    "all values 0. Flavoured drinks, tea, coffee and juices are foods as usual.\n"
+    "8. MATH: Calculate `final_x = (base_x_100g * amount_g) / 100` for calories, protein, carbs, fat and fiber. "
     "Missing base values count as 0."
 )
 
@@ -101,7 +109,9 @@ SEARCH_TOOL = ToolSpec(
     parameters={"type": "object", "required": ["food_name"], "properties": {"food_name": {
         "type": "string",
         "description": "The clean name and/or brand of the item (e.g., 'banana', 'bonduelle cereali', 'creatina'). "
-                       "DO NOT include quantities, units, weight queries, or serving sizes in this parameter."}}})
+                       "DO NOT include quantities, units, weight queries, or serving sizes in this parameter."},
+        "barcode": {"type": "string", "description": "Only when the text gives the food's code in square brackets: "
+                                                     "that code, digits only (e.g. '5201054016305')."}}})
 
 FINALIZE = ("Stop searching. Using ONLY the database items already retrieved in this conversation, "
             "output the final MealLog JSON now.")
@@ -134,7 +144,21 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
     seen: dict[str, dict] = {}        # id -> row returned to the model in this request
     cache: dict[str, list] = {}       # normalized query -> results
 
-    def search_food_db(food_name: str) -> list[dict]:
+    def search_food_db(food_name: str, barcode: str | None = None) -> list[dict]:
+        if barcode:
+            try:
+                row = food_by_barcode(barcode)
+            except Exception as e:
+                row = None
+                emit("❌", tr(f"Database error: {e}", f"Errore DB: {e}"), "error")
+            if row:
+                label = f"{row['name']}{' · ' + row['brand'] if row.get('brand') else ''}"
+                emit("🏷️", tr(f"Barcode {barcode}: {label}", f"Codice a barre {barcode}: {label}"))
+                remember([row])
+                seen[row["id"]] = row
+                return [row]
+            emit("🏷️", tr(f"Barcode {barcode} is not in the food database: searching by name",
+                         f"Il codice a barre {barcode} non è nel DB alimenti: cerco per nome"), "warn")
         key = food_name.strip().casefold()
         # the model sometimes repeats the search with a result's exact name: answer without the DB
         reuse = cache.get(key) or [r for r in seen.values()
@@ -183,7 +207,8 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
                 if c.name != SEARCH_TOOL.name or c.meta.get("args_error") or not str(c.args.get("food_name") or "").strip():
                     result = {"error": c.meta.get("args_error") or "Use search_food_db with food_name"}
                 else:
-                    result = {"results": search_food_db(str(c.args["food_name"]))}
+                    code = "".join(ch for ch in str(c.args.get("barcode") or "") if ch.isdigit())
+                    result = {"results": search_food_db(str(c.args["food_name"]), code or None)}
                 messages.append(Msg(role="tool", tool_call_id=c.id, name=c.name, result=result, meta=c.meta))
             continue
         log = model.parse_json(turn.text)
@@ -223,14 +248,22 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
         quote = f": “{said[:300]}”" if said else ""
         raise RuntimeError(tr(f"The model returned no foods{quote}. Try rephrasing the sentence.",
                               f"Il modello non ha restituito nessun alimento{quote}. Prova a riformulare la frase."))
-    fixed = sum(_ground(f, seen) for f in foods)
+    water = [f for f in foods if f.get("kind") == "water"]
+    for f in water:                       # saved by the app as water (water.py), not as a food
+        ml = float(f.get("amount") or f.get("amount_g") or 0)
+        f.update(source="water", ref_id=None, brand="", unit="ml", amount=ml, amount_g=ml, food_group="",
+                 estimated_amount=False, **{f"base_{m}_100g": 0.0 for m in MACROS}, **{f"final_{m}": 0.0 for m in MACROS})
+    if water:
+        emit("💧", tr(f"Water: {sum(f['amount'] for f in water):.0f} ml", f"Acqua: {sum(f['amount'] for f in water):.0f} ml"))
+    foods_only = [f for f in foods if f.get("kind") != "water"]
+    fixed = sum(_ground(f, seen) for f in foods_only)
     if fixed:
         emit("🔗", tr(f"Fixed ids or values of {fixed} items with the original database data", f"Corretti id o valori di {fixed} voci con i dati originali del DB"), "warn")
     guessed = [f["name"] for f in foods if f.get("source") == "ai"]
     if guessed:
         emit("✳️", tr(f"Not in the database, values estimated by the model: {', '.join(guessed)}", f"Non trovati nel DB, valori stimati dal modello: {', '.join(guessed)}"), "warn")
-    _fill_fiber(foods)
-    for f in foods:
+    _fill_fiber(foods_only)
+    for f in foods_only:
         normalize_unit(f)
         f["food_group"] = normalize_group(f.get("food_group"), f.get("kind") or "food")
     emit("🧮", tr(f"Computed the values of {len(foods)} items", f"Calcolati i valori di {len(foods)} voci"))

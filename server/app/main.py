@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
-from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, report
+from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, report, water, weight
 from .db import get_engine
 from .deps import token_required
 from .errors import ServiceError
@@ -28,8 +28,10 @@ def _warmup_food():
 async def lifespan(_app):
     get_engine()
     from .food import jobs
+    from .food.saved import backfill_catalog_refs
     with Session(get_engine()) as s:
         jobs.recover(s)
+        backfill_catalog_refs(s)
     if food.db_ready():                       # the embedding model warms up even without an AI model
         threading.Thread(target=_warmup_food, daemon=True).start()
         if config.FOOD_GROUPS_AUTO:
@@ -49,6 +51,9 @@ app.include_router(report.router)
 app.include_router(ai_models.router)
 app.include_router(i18n.router)
 app.include_router(backup.router)
+app.include_router(prefs.router)
+app.include_router(water.router)
+app.include_router(weight.router)
 
 
 @app.exception_handler(ServiceError)
@@ -59,7 +64,7 @@ async def service_error(_request: Request, exc: ServiceError):
 @app.get("/api/config")
 def get_config(request: Request):
     return {"version": VERSION, "timezone": str(config.LOCAL_TZ), "language": i18n.current(),
-            "food_enabled": food.enabled(), "downloads": assets.status(),
+            "food_enabled": food.enabled(), "food_db_ready": food.db_ready(), "downloads": assets.status(),
             "token_required": token_required(request)}
 
 

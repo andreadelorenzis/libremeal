@@ -37,6 +37,19 @@ function Profile() {
 }
 
 const modelOpt = (m) => html`<option value=${m.id} disabled=${!m.available}>${m.label || m.id}${m.available ? "" : ` — ${m.problem}`}</option>`;
+function Prefs() {
+  const r = useApi("/api/prefs");
+  const save = async (k, v) => { try { await send("PUT", "/api/prefs", { [k]: v }); notify(t("Impostazione salvata")); } catch (e) { fail(t("Impostazione non salvata"), e); } };
+  if (!r.data) return null;
+  return html`<${Panel} title=${t("Alimenti e acqua")}><div class="pad set-rows">
+    <${Row} title=${t("Foto dei prodotti da Open Food Facts")} hint=${t("In I miei alimenti: il server scarica una volta la foto del prodotto dal suo codice a barre e la tiene. Open Food Facts vede solo il codice. Spento: nessuna richiesta.")}>
+      <${Seg} value=${r.data.product_images ? "on" : "off"} onChange=${(v) => save("product_images", v === "on")} label=${t("Foto dei prodotti")} options=${[["on", t("Sì")], ["off", t("No")]]} /><//>
+    <${Row} title=${t("Obiettivo d'acqua")} hint=${t("Al giorno. Riferimenti EFSA: 2 L per le donne, 2,5 L per gli uomini, da bevande e cibo insieme.")}>
+      <span class="qty"><input class="field numin" style="border-color:var(--rule)" type="number" step="250" min="250" max="10000" value=${r.data.water_goal_ml}
+        onChange=${(e) => { const v = Math.round(Number(e.target.value)); if (v >= 250 && v <= 10000) save("water_goal_ml", v); }} aria-label=${t("Obiettivo d'acqua")} /> <span class="u">ml</span></span><//>
+  </div><//>`;
+}
+
 function Models() {
   const [ai, setAi] = useState(null);
   const loadAi = () => authJson("/api/ai-models").then(setAi);
@@ -134,6 +147,6 @@ function Version() {
 
 export function Settings() {
   return html`<${PageHead} title=${t("Impostazioni")} />
-    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>
+    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Prefs} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>
     <${Version} />`;
 }

@@ -170,7 +170,7 @@ def test_photo_is_described_by_gemini_with_the_note(client, monkeypatch):
         return "ieri sera 150 g di pizza margherita,\n 1 birra"
     monkeypatch.setattr(model, "_gemini_media", gemini)
     r = client.post("/api/food/photo", files=files, data={"note": "ieri sera"})
-    assert r.json() == {"text": "ieri sera 150 g di pizza margherita, 1 birra"}
+    assert r.json() == {"text": "ieri sera 150 g di pizza margherita, 1 birra", "barcodes": [], "products": []}
     assert seen[0][:2] == (b"\xff\xd8jpeg", "image/jpeg") and '"ieri sera"' in seen[0][2]
     client.post("/api/food/photo", files=files)
     assert "nota" not in seen[1][2]

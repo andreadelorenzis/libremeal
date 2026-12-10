@@ -49,6 +49,40 @@ def search_foods(query_text: str, top_k: int = 5) -> tuple[list[dict], list[str]
     return out, errors
 
 
+# ---------- exact lookup by barcode ----------
+# Open Food Facts products have their barcode as id: EAN-13 and EAN-8 as they are, UPC-A (12 digits) with a leading 0
+
+def barcode_candidates(code: str) -> list[str]:
+    """The ids to try for a typed or read code: 8, 12, 13 or 14 digits, else none."""
+    code = re.sub(r"\s", "", str(code or ""))
+    if not code.isdigit() or len(code) not in (8, 12, 13, 14):
+        return []
+    out = [code]
+    if len(code) == 12:
+        out.append("0" + code)                    # UPC-A, stored as EAN-13
+    if len(code) == 14 and code.startswith("0"):
+        out.append(code[1:])                      # GTIN-14 of an EAN-13
+    if len(code) == 13 and code.startswith("0"):
+        out.append(code[1:])                      # in case the database kept the 12-digit UPC-A
+    return out
+
+
+def food_by_barcode(code: str) -> dict | None:
+    """The product with this barcode in the food database, in the same shape as a search_foods row, or None."""
+    ids = barcode_candidates(code)
+    if not ids:
+        return None
+    cols = ("id", "name", "brand", "serving_size_g", "calories_100g", "protein_100g", "carbs_100g", "fat_100g",
+            "fiber_100g")
+    conn = _local_conn()
+    for i in ids:
+        row = conn.execute(f"SELECT {', '.join(cols)} FROM foods WHERE id = ?", (i,)).fetchone()
+        if row:
+            r = {k: (float(v) if k in NUMERIC and v is not None else v) for k, v in zip(cols, row)}
+            return {**r, "score": 0.0, "source": "db", "kind": "food"}
+    return None
+
+
 def _merge(merged: dict, rows):
     for row in rows:
         if row["id"] not in merged or row["score"] < merged[row["id"]]["score"]:

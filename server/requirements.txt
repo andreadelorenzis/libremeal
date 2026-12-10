@@ -8,3 +8,5 @@ httpx==0.28.1
 # Gemini + search in the local food DB
 google-genai==2.20.0
 fastembed==0.9.1
+# barcodes in meal photos (food/barcodes.py)
+zxing-cpp==3.2.2

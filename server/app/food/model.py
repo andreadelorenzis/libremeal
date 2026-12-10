@@ -207,12 +207,23 @@ def photo_problem() -> str | None:
     return None
 
 
-def describe_photo(image: bytes, mime_type: str, note: str = "") -> str:
-    """Meal photo (plus an optional note of the user) -> a text description of the meal."""
+PHOTO_BARCODES = """
+These products were identified by barcode: {products}. Do not identify them again: only estimate how much of each is
+in the photo (if a whole package, its usual portion), keep their code in square brackets right after the name, e.g.
+"{example} 170 g", and describe the other foods as usual."""
+
+
+def describe_photo(image: bytes, mime_type: str, note: str = "", products: list[dict] | None = None) -> str:
+    """Meal photo (plus an optional note of the user, and the products already found by barcode) -> a text
+    description of the meal."""
     if (p := photo_problem()) is not None:
         raise ModelUnavailable(p)
     note = note.strip()
-    prompt = PHOTO_PROMPT.format(language=language_name(), note=PHOTO_NOTE.format(text=note) if note else "")
+    extra = PHOTO_NOTE.format(text=note) if note else ""
+    if products:
+        names = [" ".join(x for x in (r.get("brand"), r["name"]) if x) + f" [{r['id']}]" for r in products]
+        extra += PHOTO_BARCODES.format(products="; ".join(names), example=names[0])
+    prompt = PHOTO_PROMPT.format(language=language_name(), note=extra)
     e = photo_entry()
     if e.provider == "claude_code":
         if mime_type not in CLAUDE_IMAGE_TYPES:

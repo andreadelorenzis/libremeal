@@ -8,6 +8,7 @@ import re
 from datetime import date, datetime
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from ..i18n import tr
@@ -263,7 +264,26 @@ def item_to_catalog(session: Session, item_id: int, name: str | None = None) -> 
     notes = f"1 {unit} ≈ {round(it.amount_g / it.amount, 3):g} g"         if unit.casefold() not in _WEIGHT_UNITS and it.amount and it.amount_g else ""
     return service.add_catalog_item(session, service.CatalogIn(
         name=(name or "").strip() or it.name, kind=it.kind, default_unit=unit, default_amount=it.amount or 0,
-        food_group=it.food_group, notes=notes, **{f"{m}_100g": getattr(it, f"base_{m}_100g") or 0 for m in MACROS}))
+        food_group=it.food_group, notes=notes, ref_id=it.ref_id if it.source == "db" else None, brand=it.brand or None,
+        **{f"{m}_100g": getattr(it, f"base_{m}_100g") or 0 for m in MACROS}))
+
+
+def backfill_catalog_refs(session: Session) -> int:
+    """Foods saved before the catalog kept the barcode: ref_id and brand from the latest meal item of the food
+    database with the same name. Runs at every start; does nothing once filled."""
+    todo = session.exec(select(CatalogItem).where(CatalogItem.kind == "food", CatalogItem.ref_id.is_(None))).all()
+    n = 0
+    for c in todo:
+        it = session.exec(select(MealItem).where(MealItem.source == "db", MealItem.ref_id.is_not(None),
+                                                 func.lower(MealItem.name) == c.name.strip().lower())
+                          .order_by(MealItem.id.desc())).first()
+        if it:
+            c.ref_id, c.brand = it.ref_id, c.brand or it.brand
+            session.add(c)
+            n += 1
+    if n:
+        session.commit()
+    return n
 
 
 def taken_today(session: Session) -> set[int]:

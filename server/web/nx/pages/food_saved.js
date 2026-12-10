@@ -71,9 +71,46 @@ function CatalogDialog({ kind, item, onClose }) {
     <div class="actions"><button type="button" class="btn" onClick=${onClose}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`;
 }
 
+// ---------- a food of My foods: photo, values and actions ----------
+const isBarcode = (id) => /^\d{8,14}$/.test(id || "");
+// the server keeps a copy of the Open Food Facts photo (or the user's meal photo): the browser never calls Open Food Facts
+function ProductImage({ item }) {
+  const [img, setImg] = useState(null);           // { url, source } | "none"
+  useEffect(() => {
+    if (!isBarcode(item.ref_id)) { setImg("none"); return; }
+    let url = null, live = true;
+    authFetch(`/api/food/images/${item.ref_id}`).then(async (r) => { url = URL.createObjectURL(await r.blob()); if (live) setImg({ url, source: r.headers.get("X-Image-Source") }); })
+      .catch(() => live && setImg("none"));
+    return () => { live = false; if (url) URL.revokeObjectURL(url); };
+  }, [item.ref_id]);
+  if (!img) return html`<div class="prod-img ph" aria-hidden="true"></div>`;
+  if (img === "none") return html`<div class="prod-img ph" aria-hidden="true">${(item.name || "?").trim().charAt(0).toUpperCase()}</div>`;
+  return html`<figure class="prod-fig"><img class="prod-img" src=${img.url} alt=${item.name} />
+    ${img.source === "off" && html`<figcaption>${t("Foto: contributori di Open Food Facts (CC BY-SA)")}</figcaption>`}</figure>`;
+}
+function FoodSheet({ item, onClose, onEdit, onDelete }) {
+  useEffect(() => { const k = (e) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
+  return html`<div class="sheet-bg" onClick=${onClose}></div>
+    <div class="sheet prod" role="dialog" aria-label=${item.name}>
+      <${ProductImage} item=${item} />
+      <h3>${item.name}</h3>
+      ${item.brand && html`<div class="muted small">${item.brand}</div>`}
+      <div class="muted small">${item.default_amount ? t("Porzione abituale: {q}", { q: qty(item.default_amount, item.default_unit) }) : t("Nessuna porzione abituale")}</div>
+      <div class="lab-up" style="margin-top:12px">${t("Valori per 100 g")}</div>
+      <div class="g5" style="margin-top:6px">${MACROS.map((k) => html`<div><b>${fmtK(k, item[`${k}_100g`])}</b>${k === "calories" ? "kcal" : LABEL[k]}</div>`)}</div>
+      ${item.notes && html`<p class="note">${item.notes}</p>`}
+      <div class="sheet-acts">
+        <button class="btn sm primary" onClick=${() => { onClose(); logCatalog(item); }}>${t("Registra")}</button>
+        <button class="btn sm" onClick=${() => { onClose(); onEdit(); }}>${t("Modifica")}</button>
+        ${isBarcode(item.ref_id) && html`<a class="btn sm" href=${`https://world.openfoodfacts.org/product/${item.ref_id}`} target="_blank" rel="noopener">${t("Apri su Open Food Facts")}</a>`}
+        <span style="flex:1"></span>
+        <button class="btn sm" style="color:var(--danger)" onClick=${() => { onClose(); onDelete(); }}>${t("Elimina")}</button></div>
+    </div>`;
+}
+
 function CatalogTable({ kind }) {
   const supp = kind === "supplement";
-  const [dlg, setDlg] = useState(null), [hidden, setHidden] = useState([]);
+  const [dlg, setDlg] = useState(null), [hidden, setHidden] = useState([]), [open, setOpen] = useState(null);
   const list = (catalog.value?.items || []).filter((c) => (supp ? c.kind === "supplement" : c.kind !== "supplement") && !hidden.includes(c.id));
   const { part, pager } = usePage(list, 15, [t("‹ Precedenti"), t("Successivi ›")]);
   const del = (c) => later(t("{name} eliminato", { name: c.name }), { apply: () => setHidden((h) => [...h, c.id]), revert: () => setHidden((h) => h.filter((x) => x !== c.id)), commit: () => authFetch(`/api/food/catalog/${c.id}`, { method: "DELETE" }) });
@@ -82,14 +119,15 @@ function CatalogTable({ kind }) {
     ${list.length ? html`<div class="scroll"><table class=${supp ? "" : "wide"}>
       <thead><tr><th>${t("Nome")}</th><th class="n">${supp ? t("Dose") : t("Porzione")}</th>${!supp && HEAD(MACROS)}<th></th></tr></thead>
       <tbody>${part.map((c) => html`<tr class="hov" key=${c.id}>
-        <td class="name"><b>${c.name}</b>${(c.aliases || c.notes) && html`<span class="sub">${[c.aliases, c.notes].filter(Boolean).join(" · ")}</span>`}</td>
+        <td class="name">${supp ? html`<b>${c.name}</b>` : html`<button class="plainbtn" onClick=${() => setOpen(c)}><b>${c.name}</b></button>${c.brand ? html` <span class="muted">· ${c.brand}</span>` : ""}`}${(c.aliases || c.notes) && html`<span class="sub">${[c.aliases, c.notes].filter(Boolean).join(" · ")}</span>`}</td>
         <td class="n">${c.default_amount ? qty(c.default_amount, c.default_unit) : html`<span class="muted">${unitLabel(c.default_unit)}</span>`}</td>
         ${!supp && MACROS.map((m) => html`<td class="n">${fmtK(m, c[`${m}_100g`])}</td>`)}
         <td class="acts"><${IconBtn} icon="log" kind="go" tip=${t("Registra")} onClick=${() => logCatalog(c)} /><${IconBtn} icon="edit" tip=${t("Modifica")} onClick=${() => setDlg({ item: c })} />
           <${IconBtn} icon="trash" kind="danger" tip=${t("Elimina")} onClick=${() => del(c)} /></td></tr>`)}</tbody></table></div>${pager}
-      ${!supp && html`<div class="hintline">${t("Valori per 100 g. La porzione è quella proposta quando registri con un tocco.")}</div>`}`
+      ${!supp && html`<div class="hintline">${t("Valori per 100 g. La porzione è quella proposta quando registri con un tocco.")} · ${t("clic sul nome per foto, valori e azioni")}</div>`}`
       : html`<div class="empty">${t("Ancora nessuno: aggiungilo con + Aggiungi.")}</div>`}
-    ${dlg && html`<${CatalogDialog} kind=${kind} item=${dlg.item} onClose=${() => setDlg(null)} />`}<//>`;
+    ${dlg && html`<${CatalogDialog} kind=${kind} item=${dlg.item} onClose=${() => setDlg(null)} />`}
+    ${open && html`<${FoodSheet} item=${open} onClose=${() => setOpen(null)} onEdit=${() => setDlg({ item: open })} onDelete=${() => del(open)} />`}<//>`;
 }
 
 export function Saved({ params }) {

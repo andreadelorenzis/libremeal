@@ -623,3 +623,23 @@ table.sess tr.blk .tag { margin-left: 8px; text-transform: none; letter-spacing:
 .picker-list li small { color: var(--muted); font-size: .78rem; }
 .picker-list li.picker-sep { height: 0; padding: 0; margin: 5px 6px; border-top: 1px solid var(--rule); border-radius: 0; cursor: default; pointer-events: none; }
 .picker-list li.picker-head { padding: 6px 10px 3px; cursor: default; pointer-events: none; color: var(--muted); font-size: .7rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+
+/* My foods: product sheet with the photo (food_saved.js FoodSheet) */
+.sheet.prod { max-height: 92vh; overflow-y: auto; }
+.prod-fig { margin: 0 0 10px; text-align: center; }
+.prod-fig figcaption { font-size: .7rem; color: var(--muted); margin-top: 4px; }
+.prod-img { display: block; margin: 0 auto 10px; width: 100%; max-height: 220px; object-fit: contain; border-radius: 10px; background: var(--bg); }
+.prod-fig .prod-img { margin-bottom: 0; }
+.prod-img.ph { height: 120px; display: grid; place-items: center; font: 600 2.6rem var(--sans); color: var(--muted); }
+@media (min-width: 700px) { .sheet.prod { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 16px; animation: none; } }
+
+/* water card (food.js WaterCard) */
+.water { display: grid; gap: 10px; }
+.water-btns { display: flex; gap: 8px; align-items: center; }
+
+/* Insights → Progress (food_stats.js WeightPanel) */
+.sec-title { font-size: 1rem; margin: 10px 2px -4px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.weight-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.weight-top > div { display: grid; gap: 2px; }
+.weight-top b { font-size: 1.15rem; font-weight: 500; }
+@media (max-width: 560px) { .weight-top { grid-template-columns: 1fr 1fr; } .weight-top > div:last-child { grid-column: 1 / -1; } }

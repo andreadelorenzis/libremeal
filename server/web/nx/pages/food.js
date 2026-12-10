@@ -1,8 +1,8 @@
 // Meals → Log.
-import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDays, dateOf, cap, n0, n1, short, dayName, F,
-  authFetch, authJson, send, invalidate, appConfig, getToken, notify, fail, ask,
+import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDays, dateOf, cap, n0, n1, short, dayName, F, localInput,
+  authFetch, authJson, send, invalidate, appConfig, getToken, notify, fail, ask, useApi,
   PageHead, Panel, Seg, Ring, Meter, Spark, Loading, IconBtn, Icon, Dialog, photoSource, t, tn, locale, mealLabel, unitLabel } from "../lib.js";
-import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime,
+import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime, guessMealType, rowToItem,
   meals, daily, catalog, goalsData, goals, cfg, supplements, foods, loadFood, patchItemLocal, saveItem, removeItem, removeMeal,
   logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem } from "./food_common.js";
 import Sortable from "sortablejs";
@@ -53,8 +53,29 @@ async function resume() {
   text.value = a.query; an.value = { steps: [] };
   showAnalysis(a, gen);
 }
+// a barcode typed in the bar (8-14 digits, spaces allowed) opens that product, without the AI
+const barcodeOf = (s) => { const c = s.replace(/[\s-]/g, ""); return /^\d{8,14}$/.test(c) ? c : null; };
+// products found by barcode → a draft with one meal, grams to check (the serving size if the product has one)
+function productDraft(rows) {
+  const items = rows.map((r) => { const it = rowToItem(r), g = r.serving_size_g > 0 ? Math.round(r.serving_size_g) : 100; return setAmount(it, g); });
+  return { text: "", meals: [{ meal_type: guessMealType(), eaten_at: localInput(), text: "", items }] };
+}
+async function byBarcode(code) {
+  closeAnalysis(false);
+  const gen = ++job.gen;
+  an.value = { status: "running", steps: [{ icon: "🏷️", text: t("Cerco il codice a barre {code}…", { code }) }] };
+  try {
+    const r = await authJson(`/api/food/foods/${code}`);
+    if (gen !== job.gen) return;
+    an.value = { status: "done", steps: [{ icon: "🏷️", text: t("Trovato: {name}. Controlla i grammi e salva.", { name: [r.name, r.brand].filter(Boolean).join(" · ") }), done: true }], draft: productDraft([r]) };
+  } catch (e) {
+    if (gen === job.gen) an.value = { status: "error", steps: [{ icon: "❌", text: /^404|Nessun prodotto|No product/.test(e.message) ? t("Nessun prodotto con questo codice a barre nel DB alimenti") : e.message, level: "error" }] };
+  }
+}
 async function analyze() {
   const q = text.value.trim();
+  const code = barcodeOf(q);
+  if (code) return byBarcode(code);
   if (q.length < 3) return;
   const gen = ++job.gen;
   an.value = { status: "running", steps: [{ icon: "⏳", text: t("Invio al server…") }] };
@@ -85,7 +106,13 @@ function editDraft(fn) {
 async function saveDraft() {
   const todo = an.value.draft.meals.filter((m) => m.items.length), done = [];
   try {
-    for (const m of todo) { await send("POST", "/api/meals", { eaten_at: m.eaten_at, meal_type: m.meal_type, raw_text: m.text, items: m.items.map(cleanItem) }, { refresh: false }); done.push(m); }
+    for (const m of todo) {
+      // water recognized in the text is saved as water, not as a food of the meal
+      for (const w of m.items.filter((i) => i.kind === "water")) await send("POST", "/api/water", { ml: Math.round(w.amount), at: m.eaten_at || null }, { refresh: false });
+      const items = m.items.filter((i) => i.kind !== "water");
+      if (items.length) await send("POST", "/api/meals", { eaten_at: m.eaten_at, meal_type: m.meal_type, raw_text: m.text, items: items.map(cleanItem) }, { refresh: false });
+      done.push(m);
+    }
     closeAnalysis(); text.value = ""; invalidate();
     notify(done.length > 1 ? t("{n} pasti salvati", { n: done.length }) : t("Pasto salvato"));
     const d = todo[0]?.eaten_at?.slice(0, 10); if (d) day.value = d;
@@ -158,8 +185,14 @@ async function describePhoto(f) {
   try {
     const img = await shrink(f), note = text.value.trim();
     const fd = new FormData(); fd.append("file", img); fd.append("note", note);
-    const { text: tt } = await (await authFetch("/api/food/photo", { method: "POST", body: fd })).json();
+    const { text: tt, barcodes = [], products = [] } = await (await authFetch("/api/food/photo", { method: "POST", body: fd })).json();
+    for (const b of barcodes) addStep(b.found ? { icon: "🏷️", text: t("Codice a barre {code}: {name}", { code: b.code, name: [b.name, b.brand].filter(Boolean).join(" · ") }) }
+      : { icon: "🏷️", text: t("Il codice a barre {code} non è nel DB alimenti", { code: b.code }), level: "warn" });
     if (tt) text.value = tt;
+    if (!tt && products.length) {               // no photo model: the products read from the barcodes go straight to the review
+      an.value = { status: "done", steps: [...an.value.steps, { icon: "✅", text: t("Controlla i grammi e salva."), done: true }], draft: productDraft(products) };
+      return;
+    }
     addStep({ icon: "📝", text: tt ? t("Descritto: controlla alimenti e grammi, poi premi Analizza") : t("Nella foto non ho riconosciuto cibo") });
   } catch (e) { addStep({ icon: "❌", text: `${t("Foto")}: ${e.message}`, level: "error" }); }
   finally { photoBusy.value = false; }
@@ -196,7 +229,8 @@ function Cmd() {
   const voice = useVoice(fileRef);
   const openPhoto = (src) => (src === "camera" ? camRef : galRef).current?.click();
   const onPhotoFile = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) describePhoto(f); };
-  const enabled = cfg.value?.food_enabled;
+  const enabled = cfg.value?.food_enabled, dbReady = cfg.value?.food_db_ready;
+  const canSend = enabled || (dbReady && !!barcodeOf(text.value.trim()));
   useEffect(() => { const k = (e) => { if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); area.current?.focus(); } }; addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   useEffect(() => { resume(); }, []);
   // the height follows the text also when it is not typed (photo, dictation, text restored after a reload)
@@ -207,15 +241,15 @@ function Cmd() {
       <span class="key">/</span>
       <textarea ref=${area} id="meal-text" rows="1" value=${text.value} onInput=${(e) => { text.value = e.target.value; e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }}
         onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); analyze(); } }}
-        placeholder=${t("Cosa hai mangiato? Scrivi, detta o fotografa; anche più pasti, es. «ieri sera pizza»")} aria-label=${t("Cosa hai mangiato")}></textarea>
+        placeholder=${t("Cosa hai mangiato? Scrivi, detta o fotografa (anche i codici a barre); anche più pasti, es. «ieri sera pizza»")} aria-label=${t("Cosa hai mangiato")}></textarea>
       <button type="button" class="ib ${rec.value ? "rec" : ""}" data-tip=${rec.value ? t("Ferma") : t("Detta il pasto")} aria-label=${t("Detta il pasto")} onClick=${voice.toggle}><${Icon} name="mic" /></button>
       <input type="file" ref=${fileRef} accept="audio/*" capture hidden onChange=${voice.onFile} />
-      <button type="button" class="ib" data-tip=${t("Fotografa il pasto")} aria-label=${t("Fotografa il pasto")} disabled=${!enabled || photoBusy.value || a?.status === "running"}
+      <button type="button" class="ib" data-tip=${t("Fotografa il pasto")} aria-label=${t("Fotografa il pasto")} disabled=${!(enabled || dbReady) || photoBusy.value || a?.status === "running"}
         onClick=${() => (photoSource.value === "ask" ? (photoPick.value = true) : openPhoto(photoSource.value))}
         onContextMenu=${(e) => { e.preventDefault(); photoPick.value = true; }}><${Icon} name="camera" /></button>
       <input type="file" ref=${camRef} accept="image/*" capture="environment" hidden onChange=${onPhotoFile} />
       <input type="file" ref=${galRef} accept="image/*" hidden onChange=${onPhotoFile} />
-      <button class="btn primary" disabled=${!enabled || a?.status === "running"}>${t("Analizza")}</button></form>
+      <button class="btn primary" disabled=${!canSend || a?.status === "running"}>${barcodeOf(text.value.trim()) ? t("Cerca codice") : t("Analizza")}</button></form>
     ${a && html`<div class="draft"><${Steps} steps=${a.steps} running=${a.status === "running"} />
       ${a.status === "done" && html`<${Draft} draft=${a.draft} />`}
       ${a.status === "error" && html`<div class="actions"><button class="btn sm" onClick=${() => (an.value = null)}>${t("Chiudi")}</button></div>`}</div>`}
@@ -339,6 +373,18 @@ function DayCard() {
     <div class="foot"><span>${g.allDef ? `${t("Obiettivi predefiniti")} · ${GOAL_TYPES[g.type] || g.type}` : `${GOAL_TYPES[g.type] || g.type} · ${MACROS.some((k) => g.isDef[k]) ? t("obiettivi personali, gli altri della dieta sana") : t("obiettivi personali")}`}</span>
       <button class="btn sm" onClick=${() => (goalsOpen.value = true)}>${t("Modifica obiettivi")}</button></div></section>`;
 }
+// ---------- water: +250 / +500 ml, total of the day against the goal, undo ----------
+function WaterCard() {
+  const d = day.value, r = useApi(`/api/water?date=${d}`), w = r.data;
+  const at = () => (d === todayKey() ? null : `${d}T12:00`);
+  const add = async (ml) => { try { await send("POST", "/api/water", { ml, at: at() }); } catch (e) { fail(t("Acqua non salvata"), e); } };
+  const undo = async () => { const last = w?.entries[w.entries.length - 1]; if (!last) return; try { await send("DELETE", `/api/water/${last.id}`); notify(t("Tolti {ml} ml", { ml: last.ml })); } catch (e) { fail(t("Non tolto"), e); } };
+  return html`<${Panel} title=${t("Acqua")} right=${html`<span class="right mono">${w ? `${n0(w.total_ml)} / ${n0(w.goal_ml)} ml` : ""}</span>`}><div class="pad water">
+    <${Meter} label="" cols="0 1fr auto" value=${w?.total_ml || 0} max=${w?.goal_ml || 2000} color="var(--water, #3b82f6)" text=${html`<b>${n1((w?.total_ml || 0) / 1000)}</b> / ${n1((w?.goal_ml || 2000) / 1000)} L`} />
+    <div class="water-btns"><button class="btn sm" id="water-250" onClick=${() => add(250)}>+ 250 ml</button><button class="btn sm" id="water-500" onClick=${() => add(500)}>+ 500 ml</button>
+      <span style="flex:1"></span><button class="btn sm" disabled=${!w?.entries.length} onClick=${undo} title=${t("Togli l'ultima")}>${t("Annulla")}</button></div>
+  </div><//>`;
+}
 function Quick() {
   const supps = supplements.value, fds = foods.value, d = day.value;
   const taken = new Map();
@@ -356,5 +402,5 @@ export function MealLog() {
   useEffect(() => { loadFood().catch((e) => fail(t("Pasti non caricati"), e)); }, []);
   if (!meals.value) return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Loading} />`;
   return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Cmd} />
-    <div class="cols"><div class="stack"><${DayPanel} /></div><aside class="side first"><${DayCard} /><${Quick} /></aside></div><${FoodOverlays} />`;
+    <div class="cols"><div class="stack"><${DayPanel} /></div><aside class="side first"><${DayCard} /><${WaterCard} /><${Quick} /></aside></div><${FoodOverlays} />`;
 }

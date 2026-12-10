@@ -226,9 +226,9 @@ export function ItemsTable({ items, onChange, macros = MACROS }) {
   return html`<div class="scroll"><table class="wide items-t">
     <thead><tr><th>${t("Alimento")}</th><th class="n">${t("Quantità")}</th>${macros.map((k) => html`<th class="n">${LETTER[k]}</th>`)}<th></th></tr></thead>
     <tbody>${items.map((it, i) => html`<tr key=${i}>
-      <td class="name">${it.name}${it.brand ? html` <span class="muted">· ${it.brand}</span>` : ""}${it.kind === "supplement" ? html`<span class="tag">${t("integr.")}</span>` : ""}${it.source === "catalog" ? html`<span class="tag acc">${t("i miei")}</span>` : ""}${aiTag(it)}</td>
+      <td class="name">${it.name}${it.brand ? html` <span class="muted">· ${it.brand}</span>` : ""}${it.kind === "supplement" ? html`<span class="tag">${t("integr.")}</span>` : ""}${it.kind === "water" ? html`<span class="tag" title=${t("Salvata come acqua, non come alimento")}>${t("acqua")}</span>` : ""}${it.source === "catalog" ? html`<span class="tag acc">${t("i miei")}</span>` : ""}${aiTag(it)}</td>
       <td class="n qty"><input class="field numin" type="number" min="0" step="any" value=${it.amount} onChange=${(e) => onChange(items.map((x, j) => (j === i ? setAmount(x, Number(e.target.value) || 0) : x)))} aria-label=${t("Quantità di {name}", { name: it.name })} />
-        <span class="muted mono"> ${unitLabel(it.unit)}</span>${it.unit !== "g" && it.kind !== "supplement" && it.amount_g ? html` <small class="muted">≈${n0(it.amount_g)} g</small>` : ""}</td>
+        <span class="muted mono"> ${unitLabel(it.unit)}</span>${it.unit !== "g" && it.unit !== "ml" && it.kind !== "supplement" && it.amount_g ? html` <small class="muted">≈${n0(it.amount_g)} g</small>` : ""}</td>
       ${macros.map((k) => html`<td class="n m" data-l=${LETTER[k]}>${fmtK(k, itemVal(it, k))}</td>`)}
       <td class="x"><${IconBtn} icon="x" kind="danger" tip=${t("Togli")} onClick=${() => onChange(items.filter((_, j) => j !== i))} /></td></tr>`)}</tbody>
     ${items.length > 0 && html`<tbody><tr class="total"><td class="name">${t("Totale")}</td><td class="qty"></td>${macros.map((k) => html`<td class="n m" data-l=${LETTER[k]}>${fmtK(k, tot[k])}</td>`)}<td class="x"></td></tr></tbody>`}

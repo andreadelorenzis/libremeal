@@ -64,6 +64,8 @@ class CatalogItem(SQLModel, table=True):
     fat_100g: float = 0
     fiber_100g: float = 0
     notes: str = ""                          # e.g. "1 capsula ≈ 1 g", the AI reads it too
+    ref_id: str | None = None                # barcode / FDC id of the food database, when saved from a meal
+    brand: str | None = None
 
 
 class SavedMeal(SQLModel, table=True):
@@ -137,3 +139,12 @@ class WeightEntry(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     day: str = Field(unique=True, index=True)   # local ISO date
     value: float
+    waist_cm: float | None = None               # optional, Progress section (weight.py)
+    body_fat_pct: float | None = None
+
+
+class WaterEntry(SQLModel, table=True):
+    """Water drunk (water.py): one row per glass or bottle. at in UTC (naive)."""
+    id: int | None = Field(default=None, primary_key=True)
+    at: NaiveDatetime = Field(index=True)
+    ml: int

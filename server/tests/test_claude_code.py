@@ -147,12 +147,12 @@ def test_settings_choose_the_model_for_everything_and_the_photo_model_apart(clie
     seen = []
     monkeypatch.setattr(model, "_gemini_media", lambda data, mime, prompt, entry=None: seen.append(entry.id) or "1 mela")
     files = {"file": ("p.jpg", b"\xff\xd8jpeg", "image/jpeg")}
-    assert client.post("/api/food/photo", files=files).json() == {"text": "1 mela"} and seen == ["gemini"]
+    assert client.post("/api/food/photo", files=files).json()["text"] == "1 mela" and seen == ["gemini"]
     # photos with Claude
     fake = FakeClaude(monkeypatch, {"result": "ieri sera 150 g di pizza margherita,\n 1 birra"})
     assert client.put("/api/ai-models", json={"photo_model": "cc"}).json()["photo_model"] == "cc"
     r = client.post("/api/food/photo", files=files, data={"note": "ieri sera"})
-    assert r.json() == {"text": "ieri sera 150 g di pizza margherita, 1 birra"} and seen == ["gemini"]
+    assert r.json()["text"] == "ieri sera 150 g di pizza margherita, 1 birra" and seen == ["gemini"]
     image, text = fake.calls[-1]["input"]["message"]["content"]
     assert image["source"]["media_type"] == "image/jpeg" and '"ieri sera"' in text["text"]
     heic = client.post("/api/food/photo", files={"file": ("p.heic", b"x", "image/heic")})
