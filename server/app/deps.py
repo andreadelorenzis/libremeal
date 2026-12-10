@@ -25,7 +25,16 @@ def is_private_client(request: Request) -> bool:
     return ip.is_loopback or ip.is_private
 
 
+def token_cookie_ok(request: Request) -> bool:
+    """The lm_token cookie, set by the Android app in its own WebView (TOKEN_FOR_READS)."""
+    cookie = request.cookies.get("lm_token", "")
+    return bool(config.TOKEN_FOR_READS and config.APP_TOKEN and cookie
+                and secrets.compare_digest(cookie.encode(), config.APP_TOKEN.encode()))
+
+
 def token_required(request: Request) -> bool:
+    if token_cookie_ok(request):
+        return False
     return not (config.NO_TOKEN_ON_LAN and is_private_client(request))
 
 

@@ -1,0 +1,6 @@
+.gradle/
+build/
+app/build/
+local.properties
+# pydantic-core built for Android by the workflow: download its artifacts here
+app/wheels/

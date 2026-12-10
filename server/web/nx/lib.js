@@ -106,7 +106,8 @@ const inflight = new Map();
 export function getJson(path) {
   if (inflight.has(path)) return inflight.get(path);
   const p = (async () => {
-    const r = await fetch(path);
+    const token = getToken();                  // needed for reads only with TOKEN_FOR_READS (Android app)
+    const r = await fetch(path, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
     if (!r.ok) { let d = `${r.status}`; try { d = detailOf((await r.json()).detail, d); } catch (_) {} throw new Error(d); }
     return r.json();
   })().finally(() => setTimeout(() => inflight.delete(path), 300));

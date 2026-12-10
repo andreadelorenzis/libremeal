@@ -21,6 +21,8 @@ LOCAL_TZ = _tz()
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 # true = from the home network the app does not ask for the token
 NO_TOKEN_ON_LAN = _flag("NO_TOKEN_ON_LAN", "true")
+# true = every /api request needs the token, reads too (the Android app: other apps on the phone can reach 127.0.0.1)
+TOKEN_FOR_READS = _flag("TOKEN_FOR_READS", "false")
 # language until one is chosen in Settings: en | it
 DEFAULT_LANGUAGE = os.environ.get("DEFAULT_LANGUAGE", "en").strip().lower() or "en"
 

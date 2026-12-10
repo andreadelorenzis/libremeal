@@ -1,4 +1,5 @@
 import os
+import secrets
 import threading
 from contextlib import asynccontextmanager
 
@@ -8,11 +9,16 @@ from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 from sqlmodel import Session
 
-from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, mcp_server, prefs, proposals, report, water, weight
+from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, proposals, report, water, weight
 from .db import get_engine
-from .deps import token_required
+from .deps import token_cookie_ok, token_required
 from .errors import ServiceError
 from .food.routes import router as food_router
+
+try:
+    from . import mcp_server
+except ImportError:                              # the Android app is built without the mcp package
+    mcp_server = None
 
 VERSION = os.environ.get("APP_VERSION", "dev")          # from the release tag (Dockerfile, release workflow)
 
@@ -42,6 +48,9 @@ async def lifespan(_app):
     report.start_scheduler()
     backup.start_scheduler()
     claude_setup.start()                         # Claude Code, if INSTALL_CLAUDE_CODE=true and missing
+    if mcp_server is None:
+        yield
+        return
     async with mcp_server.endpoint.lifespan():   # MCP server on /mcp (mcp_server.py)
         yield
 
@@ -62,6 +71,22 @@ from . import openapi  # noqa: E402
 openapi.install(app)
 
 
+OPEN_PATHS = {"/api/health", "/api/config"}
+
+
+@app.middleware("http")
+async def token_for_reads(request: Request, call_next):
+    """TOKEN_FOR_READS: reads need the token as well, as a Bearer header or as the lm_token cookie that the Android app
+    puts in its WebView."""
+    path = request.url.path
+    if config.TOKEN_FOR_READS and path.startswith("/api/") and path not in OPEN_PATHS:
+        expected = f"Bearer {config.APP_TOKEN}".encode()
+        bearer = config.APP_TOKEN and secrets.compare_digest(request.headers.get("authorization", "").encode(), expected)
+        if not (bearer or token_cookie_ok(request)):
+            return JSONResponse(status_code=401, content={"detail": "Invalid token"})
+    return await call_next(request)
+
+
 @app.exception_handler(ServiceError)
 async def service_error(_request: Request, exc: ServiceError):
     return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
@@ -71,7 +96,7 @@ async def service_error(_request: Request, exc: ServiceError):
 def get_config(request: Request):
     return {"version": VERSION, "timezone": str(config.LOCAL_TZ), "language": i18n.current(),
             "food_enabled": food.enabled(), "food_db_ready": food.db_ready(), "downloads": assets.status(),
-            "token_required": token_required(request)}
+            "token_required": (config.TOKEN_FOR_READS and not token_cookie_ok(request)) or token_required(request)}
 
 
 @app.get("/api/health")
@@ -90,8 +115,9 @@ class WebFiles(StaticFiles):
 
 
 # MCP endpoint (POST /mcp), before the static app
-app.router.routes.append(Route("/mcp", endpoint=mcp_server.endpoint))
-app.router.routes.append(Route("/mcp/", endpoint=mcp_server.endpoint))
+if mcp_server is not None:
+    app.router.routes.append(Route("/mcp", endpoint=mcp_server.endpoint))
+    app.router.routes.append(Route("/mcp/", endpoint=mcp_server.endpoint))
 
 # the static web app must be mounted last, so it does not shadow /api
 app.mount("/", WebFiles(directory=config.WEB_DIR, html=True), name="web")

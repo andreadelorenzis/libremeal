@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The food database is downloaded again; images are a cache; backups/ would double the data. -->
+<full-backup-content>
+    <include domain="file" path="data/" />
+    <exclude domain="file" path="data/foods.db" />
+    <exclude domain="file" path="data/foods.db-wal" />
+    <exclude domain="file" path="data/foods.db-shm" />
+    <exclude domain="file" path="data/images/" />
+    <exclude domain="file" path="data/backups/" />
+</full-backup-content>

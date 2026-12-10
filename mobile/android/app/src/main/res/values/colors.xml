@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- the web app's background (bg in server/web/nx/app.css), light and dark -->
+<resources>
+    <color name="bg">#eef0f3</color>
+    <color name="icon_bg">#12171d</color>
+</resources>
