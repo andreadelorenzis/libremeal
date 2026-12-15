@@ -141,12 +141,6 @@ docker run -d --name libremeal -p 8080:8000 \
 
 </details>
 
-### Coming from Health Tracker?
-
-`scripts/import_health_tracker.py` copies meals, your foods and supplements, saved meals, past analyses,
-reports, goals and weight history into a fresh LibreMeal, then compares the daily totals of the two databases.
-Usage is at the top of the script.
-
 ## How it works
 
 ```
