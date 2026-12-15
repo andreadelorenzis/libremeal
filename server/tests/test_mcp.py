@@ -26,7 +26,7 @@ def mcp(client):
     return call
 
 
-def tool(mcp, name, **args):
+def tool(mcp, name, /, **args):
     r = mcp("tools/call", {"name": name, "arguments": args}).json()["result"]
     text = r["content"][0]["text"]
     return (text if r.get("isError") else json.loads(text)), bool(r.get("isError"))
@@ -110,6 +110,28 @@ def test_weight_and_saved_meal_proposals(client, mcp):
     client.post(f"/api/proposals/{out['proposal_id']}", json={"approve": True})
     item = client.get("/api/meals").json()["meals"][0]["items"][0]
     assert item["amount"] == 300 and item["calories"] == 180
+
+
+def test_save_meal_proposal(client, mcp, local_db):  # noqa: F811
+    out, err = tool(mcp, "save_meal", name="Pizza del venerdì", meal_type="dinner",
+                    items=[{"ref_id": "8002330009618", "grams": 300}])
+    assert not err and "Pizza Margherita" in out["details"][0]
+    assert client.get("/api/food/saved").json()["meals"] == []                  # nothing written
+    client.post(f"/api/proposals/{out['proposal_id']}", json={"approve": True})
+    sm = client.get("/api/food/saved").json()["meals"][0]
+    assert (sm["name"], sm["meal_type"], sm["totals"]["calories"]) == ("Pizza del venerdì", "cena", 750)
+    assert client.get("/api/meals").json()["meals"] == []                       # saved, not logged
+    assert tool(mcp, "save_meal", name="pizza del VENERDÌ", items=[{"ref_id": "8002330009618"}])[1]   # same name
+    assert tool(mcp, "save_meal", name="Vuoto")[1]                              # neither items nor meal_id
+
+    client.post("/api/meals", json={"eaten_at": f"{today()}T13:00", "meal_type": "pranzo", "items": [
+        {"name": "Pasta", "amount": 80, "unit": "g", "amount_g": 80, "base_calories_100g": 360}]})
+    meal = client.get("/api/meals").json()["meals"][0]
+    out, err = tool(mcp, "save_meal", name="Pasta", meal_id=meal["id"])
+    assert not err
+    client.post(f"/api/proposals/{out['proposal_id']}", json={"approve": True})
+    sm = next(m for m in client.get("/api/food/saved").json()["meals"] if m["name"] == "Pasta")
+    assert sm["meal_type"] == "pranzo" and sm["totals"]["calories"] == 288
 
 
 def test_meal_text_needs_the_analysis(client, mcp, monkeypatch):

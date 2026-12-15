@@ -137,7 +137,7 @@ Code, any MCP client) can read your diary and log meals for you: *"log my lunch:
 - Address: `http://<your-server>:8080/mcp` (Streamable HTTP), with `Authorization: Bearer <APP_TOKEN>`.
 - **Reads** answer straight away: meals, daily totals, trends, diet score, frequent foods, your foods and saved
   meals, water, weight, food search and barcode lookup.
-- **Writes never change your diary by themselves.** Logging a meal, your foods or a saved meal, changing or
+- **Writes never change your diary by themselves.** Logging a meal, your foods or a saved meal, saving a meal in My meals, changing or
   deleting an item, logging water or weight: each one creates a **proposal**. It shows up at the top of the Log page,
   with what would be logged, and you approve or reject it. A meal described in words goes through LibreMeal's own
   analysis, so the proposal already has the foods from the database and their grams.
