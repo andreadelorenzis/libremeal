@@ -219,6 +219,8 @@ td.acts { text-align: right; }
 .ib.danger:hover { background: var(--warn-soft); color: var(--danger); }
 .ib[data-tip]:hover::after, .ib[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%);
   background: var(--ink); color: var(--panel); font: 500 .72rem/1.4 var(--sans); padding: 3px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 5; }
+/* touch screens have no hover: the label would stay there after a tap, even outside the screen */
+@media (hover: none) { .ib[data-tip]::after { display: none !important; } }
 td.acts { white-space: nowrap; width: 1%; }
 
 /* day, ring, bars */

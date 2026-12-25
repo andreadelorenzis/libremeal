@@ -5,11 +5,13 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
@@ -175,13 +177,13 @@ public class MainActivity extends Activity {
             startActivityForResult(i, SAVE_FILE);
         } catch (ActivityNotFoundException e) {
             pendingDownload = null;
-            toast(R.string.save_failed);
+            toast(getString(R.string.save_failed));
         }
     }
 
     void download(String url, Uri target) {
         new Thread(() -> {
-            int message = R.string.saved;
+            String message;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                 c.setRequestProperty("Authorization", "Bearer " + token);
@@ -189,16 +191,25 @@ public class MainActivity extends Activity {
                 try (InputStream in = c.getInputStream(); OutputStream out = getContentResolver().openOutputStream(target, "wt")) {
                     copy(in, out);
                 }
+                message = getString(R.string.saved, nameOf(target));
             } catch (Exception e) {
                 Log.e(TAG, "file not saved", e);
-                message = R.string.save_failed;
+                message = getString(R.string.save_failed);
             }
-            final int m = message;
+            final String m = message;
             runOnUiThread(() -> toast(m));
         }, "save").start();
     }
 
-    void toast(int text) {
+    /** The name the file really got (Android adds a number if it was taken). */
+    String nameOf(Uri file) {
+        try (Cursor c = getContentResolver().query(file, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst() && c.getString(0) != null) return c.getString(0);
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    void toast(String text) {
         Toast.makeText(getApplicationContext(), text, Toast.LENGTH_LONG).show();
     }
 

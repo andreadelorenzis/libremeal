@@ -136,7 +136,8 @@ async function saveDraft() {
   }
 }
 
-// ---------- dictation: browser recognition where available, otherwise a recording transcribed by the server ----------
+// ---------- dictation: a recording transcribed by the model (understands foods, brands and grams much better), or the
+// browser's own recognition when the server has nothing to transcribe with ----------
 const rec = signal(false);
 let recognition = null, recorder = null;
 function useVoice(fileRef) {
@@ -166,6 +167,7 @@ function useVoice(fileRef) {
   }
   const toggle = () => {
     if (recorder) { recorder.stop(); return; }
+    if (canRecord && cfg.value?.transcribe) { record(); return; }
     if (!(SR && window.isSecureContext)) { canRecord ? record() : fileRef.current?.click(); return; }
     if (recognition) { recognition.stop(); return; }
     const base = text.value.trim();
@@ -258,12 +260,12 @@ function Cmd() {
       <textarea ref=${area} id="meal-text" rows="1" value=${text.value} onInput=${(e) => { text.value = e.target.value; e.target.style.height = "auto"; e.target.style.height = `${e.target.scrollHeight}px`; }}
         onKeyDown=${(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); analyze(); } }}
         placeholder=${t("Cosa hai mangiato? Scrivi, detta o fotografa (anche i codici a barre); anche più pasti, es. «ieri sera pizza»")} aria-label=${t("Cosa hai mangiato")}></textarea>
-      <button type="button" class="ib ${rec.value ? "rec" : ""}" data-tip=${rec.value ? t("Ferma") : t("Detta il pasto")} aria-label=${t("Detta il pasto")} onClick=${voice.toggle}><${Icon} name="mic" /></button>
+      <button type="button" class="ib ${rec.value ? "rec" : ""}" aria-label=${rec.value ? t("Ferma") : t("Detta il pasto")} onClick=${voice.toggle}><${Icon} name="mic" /></button>
       <input type="file" ref=${fileRef} accept="audio/*" capture hidden onChange=${voice.onFile} />
-      <button type="button" class="ib" data-tip=${t("Fotografa il pasto")} aria-label=${t("Fotografa il pasto")} disabled=${!(enabled || dbReady) || photoBusy.value || a?.status === "running"}
+      <button type="button" class="ib" aria-label=${t("Fotografa il pasto")} disabled=${!(enabled || dbReady) || photoBusy.value || a?.status === "running"}
         onClick=${() => (photoSource.value === "ask" ? (photoPick.value = true) : openPhoto(photoSource.value))}
         onContextMenu=${(e) => { e.preventDefault(); photoPick.value = true; }}><${Icon} name="camera" /></button>
-      <button type="button" class="ib" id="scan" data-tip=${t("Scansiona codici a barre")} aria-label=${t("Scansiona codici a barre")} disabled=${!dbReady || photoBusy.value || a?.status === "running"}
+      <button type="button" class="ib" id="scan" aria-label=${t("Scansiona codici a barre")} disabled=${!dbReady || photoBusy.value || a?.status === "running"}
         onClick=${() => (scanning.value = true)}><${Icon} name="barcode" /></button>
       <input type="file" ref=${camRef} accept="image/*" capture="environment" hidden onChange=${onPhotoFile} />
       <input type="file" ref=${galRef} accept="image/*" hidden onChange=${onPhotoFile} />

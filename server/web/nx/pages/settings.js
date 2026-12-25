@@ -54,7 +54,7 @@ function Models() {
   const [ai, setAi] = useState(null);
   const loadAi = () => authJson("/api/ai-models").then(setAi);
   useEffect(() => { if (getToken()) loadAi().catch(() => {}); }, []);
-  const saveAi = async (k, v) => { try { const out = await send("PUT", "/api/ai-models", { [k]: v }, { refresh: false }); setAi(out); if (k === "model") aiModel.value = v; notify(t("Modello aggiornato")); } catch (e) { fail(t("Modello non salvato"), e); } };
+  const saveAi = async (k, v) => { try { const out = await send("PUT", "/api/ai-models", { [k]: v }, { refresh: false }); setAi(out); if (k === "model") aiModel.value = v; invalidate(); notify(t("Modello aggiornato")); } catch (e) { fail(t("Modello non salvato"), e); } };
   const load = html`<button class="btn sm" onClick=${() => loadAi().catch((e) => fail(t("Modelli non caricati"), e))}>${t("Carica i modelli")}</button>`;
   return html`<${Panel} title=${t("Modelli IA")}><div class="pad set-rows">
     <${Row} title=${t("Modello")} hint=${t("Per l'analisi dei pasti, i report settimanali, i gruppi alimentari e le fibre.")}>
@@ -131,7 +131,7 @@ function Backups() {
     catch (err) { fail(t("Import non riuscito, i dati non sono stati toccati"), err); }
     finally { setWorking(false); }
   };
-  const move = html`<div class="pad set-rows"><${Row} title=${t("Tutti i dati in un file")} hint=${t("Per tenerne una copia o spostarli su un altro telefono o server. Le chiavi IA non ci sono.")}>
+  const move = html`<div class="pad set-rows"><${Row} title=${t("Tutti i dati in un file")} hint=${t("Per tenerne una copia o spostarli su un altro telefono o server. Non si apre con altre app: si rilegge con Importa. Le chiavi IA non ci sono.")}>
     <span style="display:flex;gap:6px"><a class="btn sm" id="export" href="/api/backups/export" download>${t("Esporta")}</a><button class="btn sm" onClick=${() => file.current?.click()}>${t("Importa")}</button></span>
     <input type="file" ref=${file} id="import" hidden onChange=${importFile} /><//></div>`;
   return html`<${Panel} title=${t("Backup del database")} right=${html`<span style="margin-left:auto;display:flex;gap:6px"><a class="btn sm" href="/api/meals/export.csv" download="libremeal-meals.csv">${t("Esporta diario CSV")}</a><button class="btn sm" disabled=${busy || !r.data} onClick=${now}>${busy ? t("Backup in corso…") : t("Backup adesso")}</button></span>`}>

@@ -210,3 +210,9 @@ def test_import_refuses_other_files(device):
 def test_export_needs_the_token(client, monkeypatch):
     monkeypatch.setattr(config, "NO_TOKEN_ON_LAN", False)
     assert client.get("/api/backups/export", headers={"Authorization": ""}).status_code == 401
+
+
+def test_voice_goes_to_the_model_only_with_a_key(device):
+    assert device.get("/api/config").json()["transcribe"] is False           # the browser's recognition
+    device.put("/api/ai-keys", json={"gemini": "secret-gemini-1234"})
+    assert device.get("/api/config").json()["transcribe"] is True

@@ -492,7 +492,7 @@ export const EN = {
   "Dati importati": "Data imported",
   "Import non riuscito, i dati non sono stati toccati": "Import failed, your data was not touched",
   "Tutti i dati in un file": "All your data in one file",
-  "Per tenerne una copia o spostarli su un altro telefono o server. Le chiavi IA non ci sono.": "To keep a copy, or move to another phone or server. AI keys are not included.",
+  "Per tenerne una copia o spostarli su un altro telefono o server. Non si apre con altre app: si rilegge con Importa. Le chiavi IA non ci sono.": "To keep a copy, or move to another phone or server. Other apps cannot open it: Import reads it back. AI keys are not included.",
   "Esporta": "Export",
   "Qui sotto le copie fatte con «Backup adesso», che restano sul telefono. Android salva i dati anche nel backup del tuo account Google, se è attivo.": "Below are the copies made with “Back up now”, which stay on the phone. Android also saves your data in your Google account's backup, if it is on.",
   "Base": "Base",

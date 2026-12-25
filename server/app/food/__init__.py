@@ -22,3 +22,9 @@ def db_ready() -> bool:
 def enabled() -> bool:
     from .model import problem
     return db_ready() and problem() is None
+
+
+def can_transcribe() -> bool:
+    """Voice notes can be transcribed by the server (otherwise the web app uses the browser's recognition)."""
+    from .model import transcription_problem
+    return enabled() and transcription_problem() is None

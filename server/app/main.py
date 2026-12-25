@@ -100,6 +100,7 @@ async def service_error(_request: Request, exc: ServiceError):
 def get_config(request: Request):
     return {"version": VERSION, "timezone": str(config.LOCAL_TZ), "language": i18n.current(),
             "food_enabled": food.enabled(), "food_db_ready": food.db_ready(),
+            "transcribe": food.can_transcribe(),
             "downloads": [] if config.ON_DEVICE else assets.status(), "on_device": config.ON_DEVICE,
             "token_required": (config.TOKEN_FOR_READS and not token_cookie_ok(request)) or token_required(request)}
 
