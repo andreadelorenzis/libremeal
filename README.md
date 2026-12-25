@@ -42,6 +42,7 @@ my personal health dashboard. It was the part other people asked about, so now i
 
 **Logging that doesn't get in the way**
 - **Text, voice or photo.** Describe one meal or a whole day in one sentence. Dictate it, or take a photo and get foods with estimated grams that you check before the analysis.
+- **Barcode scanner.** Point the phone at one product or several in a row; the codes are read on the device, without AI.
 - **Several meals at once.** "Yesterday" and "for lunch" are understood; each meal gets its type, day and time.
 - **Review before saving.** Every item shows where its numbers come from: the database, your own foods, or an AI estimate when nothing matches.
 - **One-tap logging** for saved meals, usual foods and supplements with a fixed dose.
@@ -141,12 +142,6 @@ docker run -d --name libremeal -p 8080:8000 \
 
 </details>
 
-### Coming from Health Tracker?
-
-`scripts/import_health_tracker.py` copies meals, your foods and supplements, saved meals, past analyses,
-reports, goals and weight history into a fresh LibreMeal, then compares the daily totals of the two databases.
-Usage is at the top of the script.
-
 ## How it works
 
 ```
@@ -174,7 +169,7 @@ Usage is at the top of the script.
 | ✅ Dec 2026 | v0.1: standalone app, installers, English and Italian, import from Health Tracker |
 | ✅ Dec 2026 | v0.2: diary export to CSV, better meal analysis, no token on the home network |
 | Jan 2027 | Barcodes: type one ([#16](https://github.com/andreadelorenzis/libremeal/issues/16)), scan it with the camera ([#25](https://github.com/andreadelorenzis/libremeal/issues/25)), read it from meal photos ([#19](https://github.com/andreadelorenzis/libremeal/issues/19)) · Import from MyFitnessPal ([#26](https://github.com/andreadelorenzis/libremeal/issues/26)) · Weight log and progress charts ([#27](https://github.com/andreadelorenzis/libremeal/issues/27)) · Product images ([#21](https://github.com/andreadelorenzis/libremeal/issues/21)) · Using it away from home, with HTTPS ([#22](https://github.com/andreadelorenzis/libremeal/issues/22)) |
-| Jan–Feb 2027 | Water ([#28](https://github.com/andreadelorenzis/libremeal/issues/28)) · Activity and calories burned ([#29](https://github.com/andreadelorenzis/libremeal/issues/29)) · Intermittent fasting ([#30](https://github.com/andreadelorenzis/libremeal/issues/30)) · Net carbs for keto and low-carb ([#31](https://github.com/andreadelorenzis/libremeal/issues/31)) · Sugars, saturated fat, salt and micronutrients ([#32](https://github.com/andreadelorenzis/libremeal/issues/32)) |
+| Jan–Feb 2027 | Water ([#28](https://github.com/andreadelorenzis/libremeal/issues/28)) · Sugars, saturated fat, salt and micronutrients ([#32](https://github.com/andreadelorenzis/libremeal/issues/32)) |
 | Feb–Mar 2027 | Recipes and meal prep ([#33](https://github.com/andreadelorenzis/libremeal/issues/33)) · Meal plans and shopping lists ([#34](https://github.com/andreadelorenzis/libremeal/issues/34)) · Diet preferences ([#35](https://github.com/andreadelorenzis/libremeal/issues/35)) · Several people on one server ([#36](https://github.com/andreadelorenzis/libremeal/issues/36)) |
 | Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect ([#3](https://github.com/andreadelorenzis/libremeal/issues/3)) · Apple Health, Garmin and Fitbit ([#37](https://github.com/andreadelorenzis/libremeal/issues/37)) |
 | 2027 | More languages ([#17](https://github.com/andreadelorenzis/libremeal/issues/17)) |

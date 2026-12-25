@@ -5,6 +5,7 @@ import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDay
 import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime, guessMealType, rowToItem,
   meals, daily, catalog, goalsData, goals, cfg, supplements, foods, loadFood, patchItemLocal, saveItem, removeItem, removeMeal,
   logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem } from "./food_common.js";
+import { Scanner } from "../scan.js";
 import Sortable from "sortablejs";
 
 export const TABS = [["#/food", t("Registro")], ["#/food/saved", t("I miei pasti")], ["#/food/stats", t("Analisi")]];
@@ -59,6 +60,19 @@ const barcodeOf = (s) => { const c = s.replace(/[\s-]/g, ""); return /^\d{8,14}$
 function productDraft(rows) {
   const items = rows.map((r) => { const it = rowToItem(r), g = r.serving_size_g > 0 ? Math.round(r.serving_size_g) : 100; return setAmount(it, g); });
   return { text: "", meals: [{ meal_type: guessMealType(), eaten_at: localInput(), text: "", items }] };
+}
+// products from the scanner: added to the meal being reviewed, if there is one, otherwise a new draft
+function addProducts(rows) {
+  if (!rows.length) return;
+  const step = { icon: "🏷️", text: t("Trovato: {name}. Controlla i grammi e salva.", { name: rows.map((r) => [r.name, r.brand].filter(Boolean).join(" · ")).join(", ") }), done: true };
+  const a = an.value;
+  if (a?.status === "done" && a.draft?.meals.length) {
+    editDraft((d) => d.meals[d.meals.length - 1].items.push(...productDraft(rows).meals[0].items));
+    an.value = { ...an.value, steps: [...a.steps, step] };
+    return;
+  }
+  closeAnalysis(false);
+  an.value = { status: "done", steps: [step], draft: productDraft(rows) };
 }
 async function byBarcode(code) {
   closeAnalysis(false);
@@ -198,6 +212,7 @@ async function describePhoto(f) {
   finally { photoBusy.value = false; }
 }
 
+const scanning = signal(false);
 // camera or gallery: asked the first time (and on a long press), then remembered if the user wants
 const photoPick = signal(false);
 function PhotoChoice({ onPick }) {
@@ -248,6 +263,8 @@ function Cmd() {
       <button type="button" class="ib" data-tip=${t("Fotografa il pasto")} aria-label=${t("Fotografa il pasto")} disabled=${!(enabled || dbReady) || photoBusy.value || a?.status === "running"}
         onClick=${() => (photoSource.value === "ask" ? (photoPick.value = true) : openPhoto(photoSource.value))}
         onContextMenu=${(e) => { e.preventDefault(); photoPick.value = true; }}><${Icon} name="camera" /></button>
+      <button type="button" class="ib" id="scan" data-tip=${t("Scansiona codici a barre")} aria-label=${t("Scansiona codici a barre")} disabled=${!dbReady || photoBusy.value || a?.status === "running"}
+        onClick=${() => (scanning.value = true)}><${Icon} name="barcode" /></button>
       <input type="file" ref=${camRef} accept="image/*" capture="environment" hidden onChange=${onPhotoFile} />
       <input type="file" ref=${galRef} accept="image/*" hidden onChange=${onPhotoFile} />
       <button class="btn primary" disabled=${!canSend || a?.status === "running"}>${barcodeOf(text.value.trim()) ? t("Cerca codice") : t("Analizza")}</button></form>
@@ -255,6 +272,8 @@ function Cmd() {
       ${a.status === "done" && html`<${Draft} draft=${a.draft} />`}
       ${a.status === "error" && html`<div class="actions"><button class="btn sm" onClick=${() => (an.value = null)}>${t("Chiudi")}</button></div>`}</div>`}
     ${photoPick.value && html`<${PhotoChoice} onPick=${openPhoto} />`}
+    ${scanning.value && html`<${Scanner} onClose=${() => (scanning.value = false)} onDone=${(rows) => { scanning.value = false; addProducts(rows); }}
+      onType=${(rows) => { scanning.value = false; addProducts(rows); area.current?.focus(); }} />`}
   </div>`;
 }
 

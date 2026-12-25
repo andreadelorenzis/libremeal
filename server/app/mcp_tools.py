@@ -366,6 +366,41 @@ def log_saved_meal(session: Session, a: SavedIn):
                    {"saved_meal_id": a.saved_meal_id, "where": where.model_dump(mode="json")})
 
 
+class SaveMealIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120, description="Name shown in My meals, in the user's language")
+    meal_type: MealType | None = Field(None, description="Meal suggested when it is logged; with meal_id, default "
+                                                         "that meal's type")
+    items: list[FoodRef] | None = Field(None, min_length=1, max_length=30, description="The foods, as in log_foods. "
+                                                                                       "Give items or meal_id")
+    meal_id: int | None = Field(None, description="Copy the foods of this logged meal (id from list_meals)")
+
+
+def _apply_save_meal(session: Session, frozen: dict) -> dict:
+    return {"saved_meal_id": saved.create_saved(session, saved.SavedMealIn(**frozen))["id"]}
+
+
+@write(SaveMealIn, _apply_save_meal)
+def save_meal(session: Session, a: SaveMealIn):
+    """Propose to add a meal to the saved meals (My meals), to log it again later with log_saved_meal or one tap.
+    The foods come from search_food ids or from a meal already logged. It does not log the meal."""
+    if (a.items is None) == (a.meal_id is None):
+        raise ToolError("Give items or meal_id, one of the two")
+    name = a.name.strip()
+    if not name:
+        raise ToolError("Give a name")
+    if any(m["name"].strip().casefold() == name.casefold() for m in saved.list_saved(session)):
+        raise ToolError(f"A saved meal named '{name}' already exists: choose another name")
+    meal_type = TO_IT[a.meal_type] if a.meal_type else None
+    if a.items is not None:
+        items = [_resolve(session, r) for r in a.items]
+    else:
+        m = service.get_meal(session, a.meal_id)
+        items = [{k: i.get(k) for k in _ITEM_FIELDS} for i in m["items"]]
+        meal_type = meal_type or m.get("meal_type")
+    return Preview(tr(f"Save «{name}» in My meals", f"Salva «{name}» ne I miei pasti"), [_item_line(i) for i in items],
+                   {"name": name, "meal_type": meal_type, "items": items})
+
+
 class MyFoodIn(Where):
     catalog_id: int
     amount: float | None = Field(None, gt=0, le=100000, description="In the item's unit; default its fixed dose or "
