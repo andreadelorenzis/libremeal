@@ -11,6 +11,20 @@ plugins {
 val foodDbUrl = "https://github.com/andreadelorenzis/libremeal/releases/download/data-2026.11.25/foods-base.db.gz"
 val foodDbSha256 = "bae5992436a60d2af0b2f6207c3fe94520fc8187a5e6b9f0496dd91e65a0f49e"
 
+// From the release tag in the workflow (v0.4.0 → LIBREMEAL_VERSION=0.4.0). Android installs an update only if its code is
+// not lower: 0.4.0-dev → 40000, 0.4.0-rc2 → 40002, 0.4.0 → 40099, 0.4.1 → 40199.
+val appVersion = System.getenv("LIBREMEAL_VERSION")?.takeIf { it.isNotBlank() } ?: "0.4.0-dev"
+val appVersionCode = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})(?:-([A-Za-z]*)\.?(\d{0,2}))?""").matchEntire(appVersion).let { m ->
+    checkNotNull(m) { "LIBREMEAL_VERSION: \"$appVersion\" is not like 0.4.0 or 0.4.0-rc1" }
+    val (major, minor, patch) = m.groupValues.drop(1).take(3).map { it.toInt() }
+    val pre = if (m.groups[4] == null) 99 else (m.groupValues[5].toIntOrNull() ?: 0)
+    check(m.groups[4] == null || pre < 99) { "pre-release number too high: $appVersion" }
+    major * 1_000_000 + minor * 10_000 + patch * 100 + pre
+}
+
+// The release key is never in the repository: without these variables the release APK comes out unsigned.
+val keystorePath: String? = System.getenv("ANDROID_KEYSTORE")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "app.libremeal"
     compileSdk = 35
@@ -19,9 +33,18 @@ android {
         applicationId = "org.libremeal.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.4.0-dev"
+        versionCode = appVersionCode
+        versionName = appVersion
         buildConfigField("String", "FOOD_DB_SHA256", "\"$foodDbSha256\"")
+    }
+    if (keystorePath != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystorePath)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = "libremeal"
+            keyPassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")     // PKCS12: the same as the store
+        }
+        buildTypes.getByName("release") { signingConfig = signingConfigs.getByName("release") }
     }
     buildFeatures { buildConfig = true }
     compileOptions {

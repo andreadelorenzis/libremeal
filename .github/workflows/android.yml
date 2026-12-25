@@ -1,11 +1,16 @@
 # LibreMeal for Android (#2, mobile/android): pydantic-core (Rust), which has no Android wheels anywhere, built with
-# cibuildwheel for Android → one debug APK per ABI → started on an Android 14 emulator and checked.
+# cibuildwheel for Android → one APK per ABI, signed with the release key → started on an Android 14 emulator and checked.
+# Also called by release.yml on every tag. Without the key (forks) it builds debug APKs; on a tag that is an error.
 name: android
 on:
   push:
     branches: [feat/android]
     paths: [mobile/**, server/app/**, server/web/**, .github/workflows/android.yml]
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE_BASE64: { required: true }
+      ANDROID_KEYSTORE_PASSWORD: { required: true }
 
 jobs:
   pydantic-core:
@@ -89,15 +94,39 @@ jobs:
         env:
           DISABLE_SQLALCHEMY_CEXT: "1"         # pure-Python fallbacks for packages with optional C speedups
           BUILD_EXTENSION: "no"
-        run: gradle assembleDebug --stacktrace
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CERT_SHA256: 79494fea3c0c93e25dc7339cbb3d976ab812df4fb6403072cb36a3b9ab0b33c7     # public: every release has it
+        run: |
+          [ "$GITHUB_REF_TYPE" != tag ] || export LIBREMEAL_VERSION="${GITHUB_REF_NAME#v}"
+          type=debug
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            type=release
+            export ANDROID_KEYSTORE="$RUNNER_TEMP/release.p12"
+            trap 'rm -f "$ANDROID_KEYSTORE"' EXIT
+            (umask 077; echo "$KEYSTORE_BASE64" | base64 -d > "$ANDROID_KEYSTORE")
+          elif [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "::error::a release needs the signing key (ANDROID_KEYSTORE_BASE64)"; exit 1
+          fi
+          gradle --no-daemon "assemble${type^}" --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/apk"
+          cp app/build/outputs/apk/arm64/$type/*.apk "$GITHUB_WORKSPACE/apk/libremeal-android.apk"
+          cp app/build/outputs/apk/x86_64/$type/*.apk "$GITHUB_WORKSPACE/apk/libremeal-android-x86_64.apk"
+          if [ $type = release ]; then
+            apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+            for apk in "$GITHUB_WORKSPACE"/apk/*.apk; do
+              "$apksigner" verify --print-certs "$apk" | tee certs.txt
+              grep -q "SHA-256 digest: $CERT_SHA256" certs.txt      # another key could not update the installed apps
+            done
+          fi
       - name: Sizes
         run: |
-          find mobile/android/app/build/outputs/apk -name "*.apk" -exec ls -la {} \;
-          unzip -l mobile/android/app/build/outputs/apk/arm64/debug/app-arm64-debug.apk | sort -k1 -n -r | head -15
+          ls -la apk
+          unzip -l apk/libremeal-android.apk | sort -k1 -n -r | head -15
       - uses: actions/upload-artifact@v4
         with:
           name: libremeal-apk
-          path: mobile/android/app/build/outputs/apk/*/debug/*.apk
+          path: apk/*.apk
 
   emulator:
     needs: apk
@@ -118,7 +147,7 @@ jobs:
           disable-animations: true
           script: |
             adb root || true; adb wait-for-device; adb shell setprop persist.sys.timezone Europe/Rome || true
-            adb install -r x86_64/debug/app-x86_64-debug.apk
+            adb install -r libremeal-android-x86_64.apk
             adb logcat -c
             adb shell am start -W -n org.libremeal.app/app.libremeal.MainActivity
             for i in $(seq 1 120); do adb logcat -d -s LibreMeal:I | grep -q "server ready" && break; sleep 1; done

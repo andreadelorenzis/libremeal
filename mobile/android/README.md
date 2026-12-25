@@ -46,7 +46,7 @@ Redmi Note 10 Pro (Android 13), arm64 debug build:
 
 - Try on a real phone what is still untested there: microphone, meal photos, export and import, a World download with
   the screen off. The barcode scanner works.
-- Signed release APKs on GitHub releases, with checksums; the landing download button.
+- The landing download button.
 
 ## Build it
 
@@ -58,5 +58,19 @@ artifacts in `app/wheels/`, then:
 cd mobile/android
 DISABLE_SQLALCHEMY_CEXT=1 BUILD_EXTENSION=no gradle assembleArm64Debug     # or assembleX86_64Debug, assembleDebug
 ```
+
+## Release and signing
+
+Every tag `v*` builds the app too: `release.yml` calls `android.yml` and attaches `libremeal-android.apk` (phones, arm64),
+`libremeal-android-x86_64.apk` and `SHA256SUMS` to the GitHub release. The version comes from the tag.
+
+All the releases are signed with the same key: Android refuses an update signed with another one. The key is not in the
+repository: the workflow takes it from the secrets `ANDROID_KEYSTORE_BASE64` (PKCS12, alias `libremeal`) and
+`ANDROID_KEYSTORE_PASSWORD`, and checks the certificate. Its SHA-256, to verify an APK with `apksigner verify --print-certs`:
+
+`79494fea3c0c93e25dc7339cbb3d976ab812df4fb6403072cb36a3b9ab0b33c7`
+
+To sign on your computer: `ANDROID_KEYSTORE=<file> ANDROID_KEYSTORE_PASSWORD=<password> gradle assembleArm64Release`.
+A debug build and a signed one cannot update each other: export the data, uninstall, install, import.
 
 The APKs end up in `app/build/outputs/apk/<abi>/debug/`.
