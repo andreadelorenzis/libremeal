@@ -2,3 +2,4 @@
 *.png binary
 *.woff2 binary
 *.ps1 text eol=lf
+*.wasm binary

@@ -65,6 +65,8 @@ docker run -d --name libremeal -p 8080:8000 \
   settings, e.g. `192.168.1.20`). In the browser menu choose **Add to Home screen**: LibreMeal then opens like an app.
 - **Away from home**: use a VPN to your home network such as [Tailscale](https://tailscale.com) or WireGuard, and
   open the same address through it. Do not expose the port directly to the internet.
+- **Scanning barcodes**: browsers allow the live camera only over HTTPS (or on `localhost`). On the plain `http://`
+  address of your home network, the scan button takes a photo of the barcode instead.
 
 From your home network the app asks for no token. Through a VPN like Tailscale it may ask for it once (the VPN
 addresses are not "home" addresses): it is `APP_TOKEN` in `libremeal/.env`.

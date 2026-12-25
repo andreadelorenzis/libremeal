@@ -269,6 +269,14 @@ svg .hit { cursor: pointer; }
 .dialog label { display: grid; gap: 3px; font-size: .84rem; color: var(--muted); }
 .dialog label .field { color: var(--ink); width: 100%; }
 .dialog label.check { display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.scan-view { position: relative; border-radius: 8px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; }
+.scan-view video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.scan-view i { position: absolute; inset: 28% 10%; border: 2px solid #fff; border-radius: 10px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); }
+.scan-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.scan-list li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule-soft); font-size: .9rem; }
+.scan-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.scan-list .mono { white-space: nowrap; font-size: .8rem; }
+.scan-list .missing .grow, .scan-list .error .grow { color: var(--danger); }
 .photo-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .photo-pick .btn { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; font-size: .95rem; }
 .photo-pick .btn svg { width: 26px; height: 26px; }
@@ -549,6 +557,14 @@ table.sets td, table.sets th { padding: 3px 6px; }
 .ib.rec { color: #fff; background: var(--danger); }
 .cmd textarea { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 0; resize: none; overflow: hidden; line-height: 1.45; max-height: 40vh; }
 .cmd textarea:focus { outline: none; }
+/* narrow phones: the text gets the whole width, the buttons go below it */
+@media (max-width: 520px) {
+  .cmd { flex-wrap: wrap; padding: 4px 8px 8px 12px; }
+  .cmd .key { display: none; }
+  .cmd textarea { flex-basis: 100%; }
+  .cmd .ib { width: 36px; height: 36px; }
+  .cmd .btn.primary { margin-left: auto; }
+}
 .log .err { color: var(--danger); }
 .log .t { opacity: .7; }
 .log.running div:last-child::after { content: " …"; }
