@@ -1,5 +1,5 @@
 // Settings: appearance and language, profile (weight, goals), AI models, access, backups, food groups, food database.
-import { html, useState, useEffect, F, useApi, authJson, send, invalidate, notify, fail, ask, getToken, setToken,
+import { html, useState, useEffect, F, useApi, authJson, send, invalidate, notify, fail, ask, getToken, setToken, signOut,
   aiModel, theme, photoSource, lang, setLang, t, PageHead, Panel, Seg, Dialog, IconBtn } from "../lib.js";
 
 const Row = ({ title, hint, children }) => html`<div class="set-row"><span>${title}${hint && html`<small>${hint}</small>`}</span>${children}</div>`;
@@ -68,9 +68,9 @@ function Models() {
 function Access() {
   const [dlg, setDlg] = useState(false), [tok, setTok] = useState(""), cur = getToken();
   return html`<${Panel} title=${t("Accesso")}><div class="pad set-rows">
-    <${Row} title=${t("Token del server")} hint=${t("Serve per modificare i dati da questo browser. Resta salvato solo qui.")}>
+    <${Row} title=${t("Token del server")} hint=${t("Serve da fuori casa, per leggere e modificare i dati. Resta salvato solo in questo browser.")}>
       <span style="display:flex;gap:8px;align-items:center"><span class="mono muted">${cur ? `••••••••${cur.slice(-4)}` : t("non impostato")}</span><button class="btn sm" onClick=${() => setDlg(true)}>${cur ? t("Cambia") : t("Imposta")}</button>
-        ${cur && html`<button class="btn sm" onClick=${() => { setToken(""); notify(t("Token dimenticato su questo browser")); setTok(" "); setTok(""); }}>${t("Dimentica")}</button>`}</span><//>
+        ${cur && html`<button class="btn sm" onClick=${() => { signOut(); notify(t("Token dimenticato su questo browser")); setTok(" "); setTok(""); }}>${t("Dimentica")}</button>`}</span><//>
   </div>
   ${dlg && html`<${Dialog} title=${t("Token del server")} onClose=${() => setDlg(false)} onSubmit=${() => { setToken(tok.trim()); setDlg(false); setTok(""); notify(t("Token salvato in questo browser")); }}>
     <label>${t("Token")} <input class="field" type="password" value=${tok} onInput=${(e) => setTok(e.target.value)} required autocomplete="off" autoFocus /></label>

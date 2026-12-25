@@ -32,22 +32,19 @@ Endpoints tagged **internal** can change in any release. Build on the others.
 
 ## Authentication
 
-Every write (`POST`, `PUT`, `PATCH`, `DELETE`) needs the token you set as `APP_TOKEN` in the `.env` file:
+From outside your home network every request, reads included, needs the token you set as `APP_TOKEN` in the `.env` file:
 
 ```
 Authorization: Bearer <APP_TOKEN>
 ```
 
-- With `NO_TOKEN_ON_LAN=true` (the default) requests from your home network (private addresses such as
-  `192.168.x.x` and `localhost`) don't need it. Behind a reverse proxy or a tunnel set it to `false`: every request
-  would look like it comes from the proxy.
-- Reads (`GET`) don't ask for the token today. Anyone who can reach the server can read the diary, so don't
-  expose LibreMeal to the internet without a VPN. See [Security](self-hosting.md#security) in the self-hosting
-  guide.
-- The food search and the barcode lookup follow the same rules as writes.
+- With `NO_TOKEN_ON_LAN=true` (the default) requests from your home network don't need it; with `false` they do too.
+  Requests that pass through a reverse proxy or a tunnel never count as home. See
+  [Security](self-hosting.md#security) in the self-hosting guide.
+- Only `/api/health` answers everyone. `/api/config` gives strangers just the language and that a token is needed.
 - The MCP server always needs the token, from the home network too.
 
-A wrong or missing token gives `401`. Errors have a JSON body with `detail`.
+A wrong or missing token gives `401`; after 10 different wrong ones from the same address, `429` for 15 minutes. Errors have a JSON body with `detail`.
 
 ## Conventions
 
