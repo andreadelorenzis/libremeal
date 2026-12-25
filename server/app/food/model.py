@@ -123,6 +123,9 @@ TRANSCRIBE_PROMPT = ("Transcribe this audio faithfully, in the language spoken (
 def transcription_problem() -> str | None:
     if config.TRANSCRIBE_BASE_URL or config.GEMINI_API_KEY:
         return None
+    if config.ON_DEVICE:
+        return tr("voice notes need a Gemini key: add it in Settings",
+                  "per le note vocali serve una chiave Gemini: aggiungila in Impostazioni")
     return tr("transcription not set up: set TRANSCRIBE_BASE_URL (e.g. faster-whisper) or GEMINI_API_KEY",
               "trascrizione non configurata: imposta TRANSCRIBE_BASE_URL (es. faster-whisper) o GEMINI_API_KEY")
 

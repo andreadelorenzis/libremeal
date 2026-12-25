@@ -11,10 +11,16 @@ Nothing is rewritten: the APK is built from the same code as the Docker image. T
 - **Token**: other apps on the phone can reach `127.0.0.1` too. At every start the app makes a random token; the
   server runs with `TOKEN_FOR_READS=true`, so every `/api` request needs it (reads included), and the WebView carries
   it as the `lm_token` cookie, which no other app or browser has. Only `/api/health` and `/api/config` are open.
-- **Data**: `files/data` (the same files as `data/` on a server). Android Auto Backup saves it, except the food
-  database, the image cache and `backups/` (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`).
-  `hasFragileUserData`: on uninstall Android offers to keep the data.
-- **Files**: `<input type="file">` (meal photos) opens the system picker; links outside the app open in the browser.
+- **Data**: `files/data` (the same files as `data/` on a server). Android Auto Backup saves it, except the AI keys, the
+  image cache and `backups/` (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). `hasFragileUserData`: on
+  uninstall Android offers to keep the data. Settings also exports and imports everything as one file.
+- **Food database**: `files/fooddb`, outside the backup. **Base** (278 k foods, 43 MB) is an asset of the APK, copied
+  there at the first start; **Europe** (2 M, 125 MB to download) and **World** (3.2 M, 202 MB) come from Settings, one at a
+  time, with checksum and resume (`server/app/food/tiers.py`).
+- **AI keys**: entered in Settings (`server/app/ai_keys.py`): Gemini, Claude, or an OpenAI-compatible server.
+- **Camera and microphone**: asked the first time they are used, for the barcode scanner, meal photos and voice notes.
+- **Files**: `<input type="file">` opens the camera or the system picker; downloads (export, CSV diary) are saved where
+  the user chooses; links outside the app open in the browser.
 
 ## What the Android build leaves out
 
@@ -30,19 +36,16 @@ Packages with no Android builds (`app/requirements-android.txt`):
 
 ## Numbers
 
-Android 16 x86_64 emulator (local), debug build:
+Redmi Note 10 Pro (Android 13), arm64 debug build:
 
-- **APK**: 48.6 MB arm64, 51.3 MB x86_64 (one APK per ABI, as product flavors: Chaquopy keeps each ABI's Python
-  packages in assets, which ABI splits would not filter). No food database inside yet.
-- **Server ready**: 4.4 s on the first start after install, 3.1 s later. **Memory**: ~190 MB PSS.
+- **APK**: 74 MB with the Base food database (one APK per ABI, as product flavors: Chaquopy keeps each ABI's Python
+  packages in assets, which ABI splits would not filter).
+- **Server ready**: 5.9 s on the first start after install, 3.6 s later. **Memory**: ~200 MB PSS.
 
 ## To do (#2)
 
-- Food database: the Base tier inside the APK; Europe / Full downloaded from Settings (size, progress, checksum,
-  delete). Today the app starts without one.
-- AI keys entered in the app (today only `models.json` / environment variables).
-- One-tap export/import that works in the WebView (downloads), microphone permission for voice notes, camera
-  capture straight from the photo button.
+- Try on a real phone what is still untested there: microphone, meal photos, export and import, a World download with
+  the screen off. The barcode scanner works.
 - Signed release APKs on GitHub releases, with checksums; the landing download button.
 
 ## Build it

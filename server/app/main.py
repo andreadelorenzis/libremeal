@@ -9,11 +9,12 @@ from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 from sqlmodel import Session
 
-from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, proposals, report, water, weight
+from . import ai_keys, ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, proposals, report, water, weight
 from .db import get_engine
 from .deps import token_cookie_ok, token_required
 from .errors import ServiceError
 from .food.routes import router as food_router
+from .food.tiers import router as tiers_router
 
 try:
     from . import mcp_server
@@ -33,6 +34,7 @@ def _warmup_food():
 
 @asynccontextmanager
 async def lifespan(_app):
+    ai_keys.apply()                              # Android app: the keys saved in Settings
     get_engine()
     from .food import jobs
     from .food.saved import backfill_catalog_refs
@@ -60,6 +62,8 @@ app.include_router(food_router)
 app.include_router(goals.router)
 app.include_router(report.router)
 app.include_router(ai_models.router)
+app.include_router(ai_keys.router)
+app.include_router(tiers_router)
 app.include_router(i18n.router)
 app.include_router(backup.router)
 app.include_router(prefs.router)
@@ -95,7 +99,8 @@ async def service_error(_request: Request, exc: ServiceError):
 @app.get("/api/config")
 def get_config(request: Request):
     return {"version": VERSION, "timezone": str(config.LOCAL_TZ), "language": i18n.current(),
-            "food_enabled": food.enabled(), "food_db_ready": food.db_ready(), "downloads": assets.status(),
+            "food_enabled": food.enabled(), "food_db_ready": food.db_ready(),
+            "downloads": [] if config.ON_DEVICE else assets.status(), "on_device": config.ON_DEVICE,
             "token_required": (config.TOKEN_FOR_READS and not token_cookie_ok(request)) or token_required(request)}
 
 

@@ -221,6 +221,7 @@ function foodDbNotice(c) {
     if (d.status === "error") return t("Download del DB alimenti non riuscito: {err}. Si riprova al prossimo riavvio del server.", { err: d.error });
     return t("Manca il DB alimenti: imposta FOOD_DB_URL nel file .env (si scarica al primo avvio) e riavvia il container.");
   }
+  if (c.on_device) return html`${t("Per descrivere i pasti a parole o con una foto serve una chiave IA, gratis con Gemini. Intanto puoi cercare e salvare gli alimenti in I miei pasti.")} <a href="#/settings">${t("Aggiungila in Impostazioni")}</a>`;
   return html`${t("Analisi IA non configurata: scegli un modello disponibile in Impostazioni, oppure imposta GEMINI_API_KEY nel file .env e riavvia il container.")} <a href="#/settings">${t("Impostazioni")}</a>`;
 }
 

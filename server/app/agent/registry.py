@@ -47,6 +47,9 @@ PROVIDERS: dict[str, Callable] = {"gemini": _gemini, "openai_compat": _openai_co
                                   "claude_code": _claude_code}
 
 
+CUSTOM = "custom"           # the OpenAI-compatible server entered in the Android app (ai_keys.py)
+
+
 @dataclass
 class ModelEntry:
     id: str
@@ -61,6 +64,9 @@ class ModelEntry:
 
     def api_key(self) -> str:
         key = os.environ.get(self.api_key_env, "") if self.api_key_env else ""
+        if self.id == CUSTOM and config.ON_DEVICE:
+            from .. import ai_keys
+            key = ai_keys.read().get("custom_key", "")
         if not key and self.provider == "gemini":
             key = config.GEMINI_API_KEY
         if not key and self.provider == "anthropic":
@@ -73,6 +79,8 @@ class ModelEntry:
             return tr(f"provider '{self.provider}' not supported", f"provider '{self.provider}' non supportato")
         if self.provider == "openai_compat" and not self.base_url:
             return tr("base_url missing (e.g. http://host.docker.internal:11434/v1)", "manca base_url (es. http://host.docker.internal:11434/v1)")
+        if config.ON_DEVICE and self.provider in ("gemini", "anthropic") and not self.api_key():
+            return tr("add its key in Settings", "aggiungi la chiave in Impostazioni")
         if self.api_key_env and not self.api_key():
             return tr(f"{self.api_key_env} missing in the .env file", f"manca {self.api_key_env} nel file .env")
         if self.provider == "gemini" and not self.api_key():
@@ -90,6 +98,18 @@ class ModelEntry:
 
 
 def _default() -> list[ModelEntry]:
+    out = _all_default()
+    if config.ON_DEVICE:                          # no Claude Code on a phone; the user's own server, if there is one
+        from .. import ai_keys
+        out = [m for m in out if m.provider != "claude_code"]
+        keys = ai_keys.read()
+        if keys.get("custom_url") and keys.get("custom_model"):
+            out.append(ModelEntry(id=CUSTOM, label=keys["custom_model"], provider="openai_compat",
+                                  model=keys["custom_model"], base_url=keys["custom_url"]))
+    return out
+
+
+def _all_default() -> list[ModelEntry]:
     return [ModelEntry(id="gemini", label=f"Gemini ({config.GEMINI_MODEL})", provider="gemini",
                        model=config.GEMINI_MODEL, options={"temperature": 0.0}),
             ModelEntry(id="claude-sonnet", label="Claude Sonnet 5.5", provider="anthropic", model="claude-sonnet-5-5"),

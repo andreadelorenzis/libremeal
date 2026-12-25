@@ -20,7 +20,9 @@ def serve(files_dir: str, port: int, token: str, tz: str = "UTC", lang: str = "e
         "NO_TOKEN_ON_LAN": "false",
         "DEFAULT_LANGUAGE": lang if lang in ("en", "it") else "en",
         "APP_VERSION": version,
-        "AUTO_DOWNLOAD": "false",                 # the food database tiers are chosen in the app
+        "ON_DEVICE": "true",                      # food database tiers and AI keys are managed in Settings
+        "FOOD_DB_DIR": os.path.join(files_dir, "fooddb"),     # outside data/: not in Android's backup
+        "AUTO_DOWNLOAD": "false",
         "BACKUP_AUTO": "false",
         "WEEKLY_REPORT_AUTO": "false",
         "FOOD_GROUPS_AUTO": "false",

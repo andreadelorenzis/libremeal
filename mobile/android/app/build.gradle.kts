@@ -1,7 +1,15 @@
+import java.net.URI
+import java.security.MessageDigest
+import java.util.zip.GZIPInputStream
+
 plugins {
     id("com.android.application")
     id("com.chaquo.python")
 }
+
+// the Base food database, an asset of the APK (same release and checksum as TIERS in server/app/food/tiers.py)
+val foodDbUrl = "https://github.com/andreadelorenzis/libremeal/releases/download/data-2026.11.25/foods-base.db.gz"
+val foodDbSha256 = "bae5992436a60d2af0b2f6207c3fe94520fc8187a5e6b9f0496dd91e65a0f49e"
 
 android {
     namespace = "app.libremeal"
@@ -13,6 +21,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.4.0-dev"
+        buildConfigField("String", "FOOD_DB_SHA256", "\"$foodDbSha256\"")
     }
     buildFeatures { buildConfig = true }
     compileOptions {
@@ -34,6 +43,26 @@ android {
     }
 }
 
+dependencies {
+    implementation("androidx.core:core:1.13.1")          // FileProvider, for the camera
+}
+
+// Not named .gz: the Android packager would unpack and rename it. The APK compresses the .db by itself.
+val foodDbAssets = layout.buildDirectory.dir("food-db")
+val fetchFoodDb by tasks.registering {
+    inputs.property("sha256", foodDbSha256)
+    outputs.dir(foodDbAssets)
+    doLast {
+        val pack = URI(foodDbUrl).toURL().openStream().use { it.readBytes() }
+        val digest = MessageDigest.getInstance("SHA-256").digest(pack).joinToString("") { "%02x".format(it) }
+        check(digest == foodDbSha256) { "foods-base.db.gz: checksum mismatch ($digest)" }
+        GZIPInputStream(pack.inputStream()).use { src ->
+            foodDbAssets.get().file("foods-base.db").asFile.outputStream().use { src.copyTo(it) }
+        }
+    }
+}
+android.sourceSets.getByName("main").assets.srcDir(foodDbAssets)
+
 // The server code and the web app come from ../../server, copied into a generated Python source folder.
 // "web" gets an __init__.py so Chaquopy can extract it to the filesystem (StaticFiles needs real files).
 val pySrc = layout.buildDirectory.dir("python-src")
@@ -45,7 +74,7 @@ val syncServer by tasks.registering(Sync::class) {
     into(pySrc)
     doLast { pySrc.get().file("web/__init__.py").asFile.writeText("") }
 }
-tasks.named("preBuild") { dependsOn(syncServer) }
+tasks.named("preBuild") { dependsOn(syncServer, fetchFoodDb) }
 tasks.matching { it.name.contains("Python", ignoreCase = true) }.configureEach { dependsOn(syncServer) }
 
 chaquopy {

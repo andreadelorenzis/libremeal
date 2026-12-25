@@ -4,6 +4,8 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- Android app (in development, #2): the Base food database is inside, Europe and World can be downloaded in Settings; AI keys entered in the app; all the data exported and imported as one file.
+
 ## [0.3.0] - 2026-12-08
 
 - Settings shows the running version at the bottom, with a link to its release notes.

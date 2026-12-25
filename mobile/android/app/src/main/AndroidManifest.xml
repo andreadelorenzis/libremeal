@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- sockets need it even on 127.0.0.1; the AI providers and the food database download need it anyway -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- asked the first time they are used: barcode scanner and meal photos, voice notes -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- allowBackup: Android Auto Backup of the user's data, without the food database (backup_rules.xml);
          hasFragileUserData: on uninstall Android offers to keep the app's data -->
     <application
@@ -22,5 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- lets the camera app write the meal photo into our cache -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.photos"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths" />
+        </provider>
     </application>
 </manifest>

@@ -3,17 +3,13 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="file" path="data/" />
-        <exclude domain="file" path="data/foods.db" />
-        <exclude domain="file" path="data/foods.db-wal" />
-        <exclude domain="file" path="data/foods.db-shm" />
+        <exclude domain="file" path="data/ai_keys.json" />
         <exclude domain="file" path="data/images/" />
         <exclude domain="file" path="data/backups/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="data/" />
-        <exclude domain="file" path="data/foods.db" />
-        <exclude domain="file" path="data/foods.db-wal" />
-        <exclude domain="file" path="data/foods.db-shm" />
+        <exclude domain="file" path="data/ai_keys.json" />
         <exclude domain="file" path="data/images/" />
         <exclude domain="file" path="data/backups/" />
     </device-transfer>

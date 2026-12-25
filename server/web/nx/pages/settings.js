@@ -1,5 +1,5 @@
 // Settings: appearance and language, profile (weight, goals), AI models, access, backups, food groups, food database.
-import { html, useState, useEffect, F, useApi, authJson, send, invalidate, notify, fail, ask, getToken, setToken,
+import { html, signal, useState, useEffect, useRef, F, n0, useApi, authFetch, authJson, appConfig, send, invalidate, notify, fail, ask, getToken, setToken,
   aiModel, theme, photoSource, lang, setLang, t, PageHead, Panel, Seg, Dialog, IconBtn } from "../lib.js";
 
 const Row = ({ title, hint, children }) => html`<div class="set-row"><span>${title}${hint && html`<small>${hint}</small>`}</span>${children}</div>`;
@@ -61,8 +61,37 @@ function Models() {
       ${ai ? html`<select class="field" value=${ai.model} onChange=${(e) => saveAi("model", e.target.value)}>${ai.models.map(modelOpt)}</select>` : load}<//>
     <${Row} title=${t("Modello per le foto dei pasti")} hint=${t("Descrive la foto in testo (alimenti e grammi stimati); poi l'analisi prosegue con il modello sopra. Solo modelli che leggono le immagini: Gemini o Claude con abbonamento.")}>
       ${ai ? html`<select class="field" value=${ai.photo_model} onChange=${(e) => saveAi("photo_model", e.target.value)}>${ai.photo_models.map(modelOpt)}</select>` : load}<//>
-    <p class="note">${t("Chiavi e modelli si configurano nel file .env (GEMINI_API_KEY, ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN) o in data/models.json. Testi, foto e audio dei pasti vengono inviati al provider scelto.")}</p>
+    ${onDevice() ? html`<${Keys} onSaved=${() => { loadAi().catch(() => {}); invalidate(); }} />` : html`<p class="note">${t("Chiavi e modelli si configurano nel file .env (GEMINI_API_KEY, ANTHROPIC_API_KEY, CLAUDE_CODE_OAUTH_TOKEN) o in data/models.json. Testi, foto e audio dei pasti vengono inviati al provider scelto.")}</p>`}
   </div><//>`;
+}
+
+// the Android app has no .env file: the keys are entered here (server/app/ai_keys.py) and never come back in full
+const config = signal(null);
+const onDevice = () => !!config.value?.on_device;
+function Keys({ onSaved }) {
+  const [k, setK] = useState(null), [edit, setEdit] = useState(null), [val, setVal] = useState({});
+  useEffect(() => { authJson("/api/ai-keys").then(setK).catch((e) => fail(t("Chiavi non caricate"), e)); }, []);
+  const save = async (body) => {
+    try { setK(await send("PUT", "/api/ai-keys", body, { refresh: false })); setEdit(null); notify(t("Chiavi aggiornate")); onSaved(); }
+    catch (e) { fail(t("Chiave non salvata"), e); }
+  };
+  const open = (what) => { setVal(what === "custom" ? { custom_url: k.custom_url, custom_model: k.custom_model } : {}); setEdit(what); };
+  if (!k) return null;
+  const row = (what, title, hint, cur, clear) => html`<${Row} title=${title} hint=${hint}><span style="display:flex;gap:8px;align-items:center"><span class="mono muted">${cur || t("non impostata")}</span>
+    <button class="btn sm" id=${`key-${what}`} onClick=${() => open(what)}>${cur ? t("Cambia") : t("Imposta")}</button>
+    ${cur && html`<${IconBtn} icon="x" kind="danger" tip=${t("Togli")} onClick=${() => save(clear)} />`}</span><//>`;
+  const input = (name, label, props) => html`<label>${label} <input class="field" name=${name} value=${val[name] || ""} onInput=${(e) => setVal({ ...val, [name]: e.target.value })} autocomplete="off" autocapitalize="off" spellcheck=${false} ...${props} /></label>`;
+  const title = { gemini: t("Chiave Gemini"), anthropic: t("Chiave Claude"), custom: t("Altro server") }[edit];
+  return html`
+    ${row("gemini", t("Chiave Gemini"), t("Gratis su aistudio.google.com. Serve anche per foto e note vocali."), k.gemini, { gemini: "" })}
+    ${row("anthropic", t("Chiave Claude"), t("Da console.anthropic.com."), k.anthropic, { anthropic: "" })}
+    ${row("custom", t("Altro server"), t("OpenAI, Ollama sulla rete di casa o un altro server compatibile."), k.custom_model, { custom_url: "", custom_model: "", custom_key: "" })}
+    <p class="note">${t("Le chiavi restano sul telefono, fuori dai backup e dall'export. Testi, foto e audio dei pasti vengono inviati al provider scelto.")}</p>
+    ${edit && html`<${Dialog} title=${title} onClose=${() => setEdit(null)} onSubmit=${() => save(val)}>
+      ${edit === "custom" ? html`${input("custom_url", t("Indirizzo"), { type: "url", required: true, placeholder: "http://192.168.1.20:11434/v1" })}
+        ${input("custom_model", t("Modello"), { required: true, placeholder: "qwen3:8b" })}${input("custom_key", t("Chiave (facoltativa)"), { type: "password" })}`
+        : input(edit, t("Chiave"), { type: "password", required: true, autoFocus: true })}
+      <div class="actions"><button type="button" class="btn" onClick=${() => setEdit(null)}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`}`;
 }
 
 function Access() {
@@ -78,7 +107,7 @@ function Access() {
     <div class="actions"><button type="button" class="btn" onClick=${() => setDlg(false)}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`}<//>`;
 }
 
-const TAG = { "before-restore": () => t("prima del ripristino") };
+const TAG = { "before-restore": () => t("prima del ripristino"), imported: () => t("importato") };
 function Backups() {
   const r = useApi("/api/backups", { auth: true });
   const [busy, setBusy] = useState(false), [restore, setRestore] = useState(null), [word, setWord] = useState(""), [fresh, setFresh] = useState(null), [working, setWorking] = useState(false);
@@ -93,9 +122,22 @@ function Backups() {
       await ask({ title: t("Backup ripristinato"), cancel: false, text: t("I dati sono tornati com'erano il {when}. Lo stato di prima è salvato nel backup evidenziato («prima del ripristino»): se hai sbagliato, ripristina quello.", { when: when(b) }) });
     } catch (e) { setWorking(false); fail(t("Ripristino non riuscito, i dati non sono stati toccati"), e); }
   };
+  const file = useRef();
+  const importFile = async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f || !(await ask({ title: t("Importare questo file?"), ok: t("Importa"), text: t("I dati di adesso vengono sostituiti da quelli di {name}. Prima ne resta una copia qui sotto («prima del ripristino»).", { name: f.name }) }))) return;
+    setWorking(true);
+    try { const fd = new FormData(); fd.append("file", f); await authFetch("/api/backups/import", { method: "POST", body: fd }); notify(t("Dati importati")); invalidate(); }
+    catch (err) { fail(t("Import non riuscito, i dati non sono stati toccati"), err); }
+    finally { setWorking(false); }
+  };
+  const move = html`<div class="pad set-rows"><${Row} title=${t("Tutti i dati in un file")} hint=${t("Per tenerne una copia o spostarli su un altro telefono o server. Le chiavi IA non ci sono.")}>
+    <span style="display:flex;gap:6px"><a class="btn sm" id="export" href="/api/backups/export" download>${t("Esporta")}</a><button class="btn sm" onClick=${() => file.current?.click()}>${t("Importa")}</button></span>
+    <input type="file" ref=${file} id="import" hidden onChange=${importFile} /><//></div>`;
   return html`<${Panel} title=${t("Backup del database")} right=${html`<span style="margin-left:auto;display:flex;gap:6px"><a class="btn sm" href="/api/meals/export.csv" download="libremeal-meals.csv">${t("Esporta diario CSV")}</a><button class="btn sm" disabled=${busy || !r.data} onClick=${now}>${busy ? t("Backup in corso…") : t("Backup adesso")}</button></span>`}>
     ${r.error ? html`<div class="empty">${r.error.message}</div>` : !r.data ? html`<div class="empty">${t("Caricamento…")}</div>` : html`
-      <p class="note" style="padding:10px 12px 0">${t("Ogni giorno a mezzanotte, o appena il server si riaccende, una copia in {dir}: uno al giorno per 7 giorni, uno a settimana per 4 settimane e l'ultimo «prima del ripristino».", { dir: r.data.dir })}</p>
+      ${onDevice() && move}
+      <p class="note" style="padding:10px 12px 0">${onDevice() ? t("Qui sotto le copie fatte con «Backup adesso», che restano sul telefono. Android salva i dati anche nel backup del tuo account Google, se è attivo.") : t("Ogni giorno a mezzanotte, o appena il server si riaccende, una copia in {dir}: uno al giorno per 7 giorni, uno a settimana per 4 settimane e l'ultimo «prima del ripristino».", { dir: r.data.dir })}</p>
       ${r.data.warning && html`<p class="note" style="padding:6px 12px 0">${r.data.warning}</p>`}
       ${r.data.backups.length ? html`<table><tbody>${r.data.backups.map((b) => html`<tr class="hov ${b.name === fresh ? "sel" : ""}"><td class="mono">${when(b)}</td>
         <td class="muted small">${label(b)}${b.restore && html`<br />${t("ripristino del {when}", { when: fmt(b.restore.restored_at) })}`}</td><td class="n mono">${(b.size / 1048576).toFixed(1)} MB</td>
@@ -137,6 +179,31 @@ function Downloads() {
   </div><//>`;
 }
 
+// Android app: the tiers of the food database (server/app/food/tiers.py)
+const TIER = { base: () => t("Base"), europe: () => t("Europa"), world: () => t("Mondo") };
+const TIER_HINT = { base: () => t("Alimenti generici e prodotti più comuni. È già nell'app."), europe: () => t("Aggiunge i prodotti venduti in Europa."), world: () => t("Tutti i prodotti, da ogni paese.") };
+const TIER_BUSY = ["waiting", "downloading", "verifying", "installing"];
+function Tiers() {
+  const [d, setD] = useState(null);
+  const load = () => authJson("/api/food/db").then(setD).catch((e) => fail(t("DB alimenti non caricato"), e));
+  const busy = d?.tiers.some((x) => TIER_BUSY.includes(x.status));
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (busy) { const id = setTimeout(load, 1000); return () => clearTimeout(id); } }, [d]);
+  const act = async (method, path) => { try { setD(await send(method, path, undefined, { refresh: false })); } catch (e) { fail(t("Non riuscito"), e); } };
+  const remove = async (x) => { if (await ask({ title: t("Eliminare questo DB alimenti?"), ok: t("Elimina"), text: t("Si liberano {size}. I pasti salvati restano, e puoi riscaricarlo quando vuoi.", { size: mb(x.db_bytes) }) })) act("DELETE", `/api/food/db/${x.tier}`); };
+  if (!d) return html`<${Panel} title=${t("Database alimenti")}><div class="empty">${t("Caricamento…")}</div><//>`;
+  return html`<${Panel} title=${t("Database alimenti")}><div class="pad set-rows" id="tiers">
+    ${d.tiers.map((x) => { const running = TIER_BUSY.includes(x.status), size = x.installed ? t("{n} alimenti, {size} sul telefono", { n: n0(x.foods), size: mb(x.db_bytes) }) : t("{n} alimenti, {down} da scaricare, {size} sul telefono", { n: n0(x.foods), down: mb(x.download_bytes), size: mb(x.db_bytes) });
+      return html`<${Row} key=${x.tier} title=${TIER[x.tier]()} hint=${`${TIER_HINT[x.tier]()} ${size}.`}><span style="display:flex;gap:8px;align-items:center" data-tier=${x.tier}>
+        ${x.tier === d.active && html`<span class="tag">${t("in uso")}</span>`}
+        ${running ? html`<span class="muted small" role="status">${dlText(x)}</span><button class="btn sm" onClick=${() => act("DELETE", `/api/food/db/${x.tier}`)}>${t("Annulla")}</button>`
+          : x.installed ? x.removable && html`<button class="btn sm" onClick=${() => remove(x)}>${t("Elimina")}</button>`
+          : html`<button class="btn sm" disabled=${busy} onClick=${() => act("POST", `/api/food/db/${x.tier}/download`)}>${x.partial_bytes ? t("Riprendi") : t("Scarica")}</button>`}</span><//>
+        ${x.status === "error" && html`<p class="note" style="color:var(--danger)">${x.error}</p>`}`; })}
+    <p class="note">${t("Puoi cambiare quando vuoi: i pasti e i tuoi alimenti restano. Tieni aperta l'app durante il download; se si interrompe, riprende da dove era.")}</p>
+  </div><//>`;
+}
+
 // the running version, useful when reporting a problem; release builds link to their notes
 function Version() {
   const v = useApi("/api/config").data?.version;
@@ -146,7 +213,9 @@ function Version() {
 }
 
 export function Settings() {
+  useEffect(() => { appConfig().then((c) => (config.value = c)); }, []);
+  if (!config.value) return html`<${PageHead} title=${t("Impostazioni")} />`;
   return html`<${PageHead} title=${t("Impostazioni")} />
-    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Prefs} /><${Downloads} /></div><div class="stack"><${Models} /><${Access} /><${Backups} /><${Groups} /></div></div>
+    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Prefs} /><${onDevice() ? Tiers : Downloads} /></div><div class="stack"><${Models} />${!onDevice() && html`<${Access} />`}<${Backups} /><${Groups} /></div></div>
     <${Version} />`;
 }
