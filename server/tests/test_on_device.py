@@ -216,3 +216,26 @@ def test_voice_goes_to_the_model_only_with_a_key(device):
     assert device.get("/api/config").json()["transcribe"] is False           # the browser's recognition
     device.put("/api/ai-keys", json={"gemini": "secret-gemini-1234"})
     assert device.get("/api/config").json()["transcribe"] is True
+
+
+# ---------- other apps on the phone ----------
+
+def test_only_the_webview_gets_in(device, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app import deps
+    from app.main import app
+    monkeypatch.setattr(config, "NO_TOKEN_ON_LAN", False)
+    deps._wrong.clear()
+    def phone(**cookies):
+        return TestClient(app, base_url="http://127.0.0.1:8765", client=("127.0.0.1", 1), cookies=cookies)
+    webview, other = phone(lm_token=config.APP_TOKEN), phone()
+    for i in range(deps.MAX_WRONG + 5):                                   # guessing must not lock the app itself out
+        assert other.get("/api/meals", headers={"Authorization": f"Bearer guess-{i}"}).status_code == 401
+    assert "on_device" not in other.get("/api/config").json()
+    assert webview.get("/api/meals/export.csv").status_code == 200
+    assert webview.post("/api/water", json={"ml": 250}).status_code == 200
+    assert webview.get("/api/config").json()["token_required"] is False
+    monkeypatch.setattr(config, "ON_DEVICE", False)
+    assert webview.get("/api/meals").status_code != 200                   # the plain token is no cookie on a server
+    deps._wrong.clear()

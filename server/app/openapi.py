@@ -6,7 +6,8 @@ from fastapi.openapi.utils import get_openapi
 TAGS = [
     ("/api/food/analyses", "internal"), ("/api/food/analyze", "internal"), ("/api/food/transcribe", "internal"),
     ("/api/food/photo", "internal"), ("/api/food/groups", "internal"), ("/api/log_meal", "internal"),
-    ("/api/backups", "internal"), ("/api/ai-models", "internal"), ("/api/language", "internal"),
+    ("/api/backups", "internal"), ("/api/ai-models", "internal"), ("/api/language", "internal"), ("/api/login", "internal"),
+    ("/api/logout", "internal"),
     ("/api/meal-items", "meals"), ("/api/meals", "meals"),
     ("/api/food/search", "foods"), ("/api/food/foods", "foods"), ("/api/food/images", "foods"),
     ("/api/food/catalog", "my foods"), ("/api/food/saved", "my foods"),

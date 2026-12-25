@@ -49,7 +49,7 @@ import java.util.List;
  * in a WebView once /api/health answers. Until then the window background is the splash (theme).
  *
  * Other apps on the phone can reach 127.0.0.1 too, so the server requires a random token for every /api request
- * (TOKEN_FOR_READS): the WebView carries it as the lm_token cookie, which no other app or browser has.
+ * (NO_TOKEN_ON_LAN=false): the WebView carries it as the lm_token cookie, which no other app or browser has.
  */
 public class MainActivity extends Activity {
     static final String TAG = "LibreMeal";

@@ -9,7 +9,7 @@ Nothing is rewritten: the APK is built from the same code as the Docker image. T
 - `MainActivity` starts Python in a background thread (`libremeal_android.serve`), waits for `/api/health`, then
   loads the web app. Until then the window background is the splash (theme `Theme.LibreMeal`).
 - **Token**: other apps on the phone can reach `127.0.0.1` too. At every start the app makes a random token; the
-  server runs with `TOKEN_FOR_READS=true`, so every `/api` request needs it (reads included), and the WebView carries
+  server runs with `NO_TOKEN_ON_LAN=false`, so every `/api` request needs it (reads included), and the WebView carries
   it as the `lm_token` cookie, which no other app or browser has. Only `/api/health` and `/api/config` are open.
 - **Data**: `files/data` (the same files as `data/` on a server). Android Auto Backup saves it, except the AI keys, the
   image cache and `backups/` (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`). `hasFragileUserData`: on

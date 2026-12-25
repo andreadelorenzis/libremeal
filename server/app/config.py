@@ -21,8 +21,6 @@ LOCAL_TZ = _tz()
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 # true = from the home network the app does not ask for the token
 NO_TOKEN_ON_LAN = _flag("NO_TOKEN_ON_LAN", "true")
-# true = every /api request needs the token, reads too (the Android app: other apps on the phone can reach 127.0.0.1)
-TOKEN_FOR_READS = _flag("TOKEN_FOR_READS", "false")
 # true = the server runs inside the Android app: food database tiers and AI keys are managed in Settings (food/tiers.py,
 # ai_keys.py), and there is no .env file to mention
 ON_DEVICE = _flag("ON_DEVICE", "false")

@@ -34,6 +34,7 @@ problems.</p>
 <li><a href="#what-you-need">What you need</a></li>
 <li><a href="#install">Install</a></li>
 <li><a href="#use-it-from-your-phone">Use it from your phone</a></li>
+<li><a href="#away-from-home">Away from home</a></li>
 <li><a href="#security">Security</a></li>
 <li><a href="#update">Update</a></li>
 <li><a href="#backups">Backups</a></li>
@@ -64,7 +65,7 @@ picks a free port, starts the container and prints the address.</p>
 </code></pre>
 <p>Then open the address it prints (<code>http://localhost:8080</code> unless the port was taken). On your home network that's
 all: no account, no password. The install also generates an <strong>access token</strong> (<code>APP_TOKEN</code> in <code>libremeal/.env</code>),
-asked only for changes coming from outside your home network; see <a href="#security">Security</a>.</p>
+asked only outside your home network; see <a href="#away-from-home">Away from home</a>.</p>
 <p>On first start the food database (1.2 GB) downloads in the background. Until it is ready you can browse the app;
 the AI analysis turns on by itself when the download finishes (progress in <strong>Settings</strong>).</p>
 <p>To install somewhere else, set <code>LIBREMEAL_DIR</code> first, e.g. <code>LIBREMEAL_DIR=/srv/libremeal bash install.sh</code>.</p>
@@ -85,24 +86,94 @@ docker compose up -d
 <ul>
 <li><strong>On your home Wi-Fi</strong>: open <code>http://&lt;your computer's IP&gt;:8080</code> on the phone (find the IP in your network
   settings, e.g. <code>192.168.1.20</code>). In the browser menu choose <strong>Add to Home screen</strong>: LibreMeal then opens like an app.</li>
-<li><strong>Away from home</strong>: use a VPN to your home network such as <a href="https://tailscale.com">Tailscale</a> or WireGuard, and
-  open the same address through it. Do not expose the port directly to the internet.</li>
+<li><strong>Away from home</strong>: three ways, from the simplest, in <a href="#away-from-home">Away from home</a>.</li>
+<li><strong>Scanning barcodes</strong>: browsers allow the live camera only over HTTPS (or on <code>localhost</code>). On the plain <code>http://</code>
+  address of your home network, the scan button takes a photo of the barcode instead.</li>
 </ul>
-<p>From your home network the app asks for no token. Through a VPN like Tailscale it may ask for it once (the VPN
-addresses are not "home" addresses): it is <code>APP_TOKEN</code> in <code>libremeal/.env</code>.</p>
+<h2 id="away-from-home">Away from home</h2>
+<p>From outside, LibreMeal asks for the access token (<code>APP_TOKEN</code> in <code>libremeal/.env</code>) once per device, then remembers it.
+Without it nothing can be read or changed.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Who can reach it</th>
+<th>HTTPS</th>
+<th>You need</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tailscale</strong> (recommended)</td>
+<td>only your devices</td>
+<td>with one command</td>
+<td>the Tailscale app on the server and the phone</td>
+</tr>
+<tr>
+<td><strong>Cloudflare Tunnel</strong></td>
+<td>anyone with the address, then the token</td>
+<td>yes</td>
+<td>a domain on Cloudflare</td>
+</tr>
+<tr>
+<td><strong>Caddy</strong> and an open port</td>
+<td>anyone with the address, then the token</td>
+<td>yes</td>
+<td>a domain, and ports 80 and 443 opened on the router</td>
+</tr>
+</tbody>
+</table>
+<p>HTTPS is worth having: browsers allow the live camera (barcode scanner), voice recording and installing as a real app
+only there. <strong>Never forward port 8080 on your router</strong>: the token would travel unencrypted, and on Windows and macOS it may
+not be asked at all (see <a href="#security">Security</a>).</p>
+<h3 id="tailscale">Tailscale</h3>
+<p>Nothing is exposed to the internet: your phone joins a private network with your server.</p>
+<ol>
+<li>Install <a href="https://tailscale.com/download">Tailscale</a> on the server and on the phone, with the same account.</li>
+<li>In the <a href="https://login.tailscale.com/admin/dns">admin console</a> turn on <strong>MagicDNS</strong> and <strong>HTTPS Certificates</strong>.</li>
+<li>On the server: <code>tailscale serve --bg 8080</code> (your <code>HOST_PORT</code>). It prints an address like
+   <code>https://my-server.my-tailnet.ts.net</code>.</li>
+<li>Open that address on the phone, paste the token, then <strong>Add to Home screen</strong>.</li>
+</ol>
+<h3 id="cloudflare-tunnel">Cloudflare Tunnel</h3>
+<p>No port to open on the router. The traffic passes through Cloudflare, which can technically see it.</p>
+<ol>
+<li>In the <a href="https://one.dash.cloudflare.com">Zero Trust dashboard</a> create a tunnel, choose Docker and copy its token.
+   Add a public hostname (e.g. <code>meals.example.com</code>) that points to <code>http://libremeal:8000</code>.</li>
+<li>In the <code>libremeal</code> folder create the file <code>docker-compose.override.yml</code> below.</li>
+<li>Add <code>TUNNEL_TOKEN=...</code> and <code>NO_TOKEN_ON_LAN=false</code> to <code>.env</code>, then run <code>docker compose up -d</code>.</li>
+</ol>
+<pre><code class="language-yaml">services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+</code></pre>
+<h3 id="caddy">Caddy</h3>
+<p>Caddy gets and renews the certificate by itself. Point your domain to your home's public address, forward ports 80 and
+443 of the router to the server, set <code>NO_TOKEN_ON_LAN=false</code> in <code>.env</code>, and use this <code>Caddyfile</code>:</p>
+<pre><code>meals.example.com {
+    reverse_proxy localhost:8080
+}
+</code></pre>
 <h2 id="security">Security</h2>
 <p>LibreMeal is meant to stay at home, so by default (<code>NO_TOKEN_ON_LAN=true</code>) anyone on your home network can open it
-and change your diary, like a shared printer. Requests from anywhere else need the token.</p>
-<p>Set <code>NO_TOKEN_ON_LAN=false</code> in <code>.env</code> (then <code>docker compose up -d</code>) to ask for the token everywhere, and <strong>always</strong> if:</p>
-<ul>
-<li>the port is reachable from the internet (router port forwarding), or</li>
-<li>LibreMeal sits behind a reverse proxy or tunnel (Caddy, nginx, Traefik, Cloudflare Tunnel...): there every request
-  reaches the container from the proxy, so it looks like it comes from your network.</li>
-</ul>
+and change your diary, like a shared printer. Every other request needs the token, to read as well as to change.</p>
+<p>A request counts as coming from home only if its address is private, the address in the browser is a home one (an IP
+like <code>192.168.1.20</code>, <code>localhost</code>, a name without a domain or ending in <code>.local</code>, <code>.lan</code>, <code>.home</code>), and it did not pass
+through a proxy or a tunnel (Caddy, Traefik, Cloudflare Tunnel, <code>tailscale serve</code>), which LibreMeal recognizes from
+the headers they add.</p>
+<p>Set <code>NO_TOKEN_ON_LAN=false</code> in <code>.env</code> (then <code>docker compose up -d</code>) to ask for the token at home too, once per device.
+Do it <strong>always</strong> if LibreMeal can be reached from the internet: some proxies (nginx with its default settings) add
+nothing that tells them apart, and it leaves nothing to detection.</p>
 <p><strong>On Docker Desktop (Windows and macOS)</strong> the container sees every request as coming from Docker's own internal
-address, wherever it really comes from: this PC, your phone, or the internet. So with the default setting, a port
-reachable from outside would ask nobody for the token. If anything outside your home can reach the port, set
-<code>NO_TOKEN_ON_LAN=false</code>, with no exceptions. On Linux, Docker usually keeps the real address of outside clients.</p>
+address, wherever it really comes from. If you forward the port on the router, someone outside can pass for a home
+device. LibreMeal cannot tell: with an open port, <code>NO_TOKEN_ON_LAN=false</code> is needed, with no exceptions.</p>
+<p><strong>The token</strong>: keep the long random one made by the installer, or use a long passphrase of your own. After 10 different
+wrong tokens an address has to wait 15 minutes. Changing <code>APP_TOKEN</code> signs every device out. The example value <code>change-me</code>
+is refused from outside.</p>
 <h2 id="update">Update</h2>
 <p>Run the install command again: it downloads the new image and restarts the container. Your <code>.env</code> and your data are
 kept. By hand:</p>
@@ -136,7 +207,7 @@ personal data and downloads again if lost.</p>
 <tr>
 <td><code>APP_TOKEN</code></td>
 <td>generated</td>
-<td>Token for changes from outside your home network (or everywhere with <code>NO_TOKEN_ON_LAN=false</code>). The app asks for it once and remembers it.</td>
+<td>Token asked outside your home network (or everywhere with <code>NO_TOKEN_ON_LAN=false</code>). The app asks for it once and remembers it.</td>
 </tr>
 <tr>
 <td><code>TZ</code></td>

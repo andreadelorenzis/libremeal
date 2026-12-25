@@ -16,8 +16,7 @@ def serve(files_dir: str, port: int, token: str, tz: str = "UTC", lang: str = "e
         "DATA_DIR": data,
         "TZ": tz,                                 # the phone's timezone: days and meal times
         "APP_TOKEN": token,                       # new at every start, known only to MainActivity's WebView
-        "TOKEN_FOR_READS": "true",                # other apps on the phone can reach 127.0.0.1: reads need it too
-        "NO_TOKEN_ON_LAN": "false",
+        "NO_TOKEN_ON_LAN": "false",               # other apps on the phone can reach 127.0.0.1: every request needs it
         "DEFAULT_LANGUAGE": lang if lang in ("en", "it") else "en",
         "APP_VERSION": version,
         "ON_DEVICE": "true",                      # food database tiers and AI keys are managed in Settings

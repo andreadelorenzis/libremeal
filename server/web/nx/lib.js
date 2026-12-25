@@ -107,8 +107,9 @@ const inflight = new Map();
 export function getJson(path) {
   if (inflight.has(path)) return inflight.get(path);
   const p = (async () => {
-    const token = getToken();                  // needed for reads only with TOKEN_FOR_READS (Android app)
-    const r = await fetch(path, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+    const token = getToken();
+    let r = await fetch(path, token ? { headers: { Authorization: `Bearer ${token}` } } : {});
+    if (r.status === 401 && path !== "/api/config") r = await authFetch(path);      // away from home: asks for the token
     if (!r.ok) { let d = `${r.status}`; try { d = detailOf((await r.json()).detail, d); } catch (_) {} throw new Error(d); }
     return r.json();
   })().finally(() => setTimeout(() => inflight.delete(path), 300));
@@ -116,30 +117,58 @@ export function getJson(path) {
   return p;
 }
 
-// token for writes, saved in the browser
+// token for requests from outside the home network, saved in the browser. /api/login also leaves a cookie, for what
+// cannot send a header (product photos, CSV export)
 const TOKEN_KEY = "lmToken";
 export const getToken = () => ls.get(TOKEN_KEY, "");
 export const setToken = (t) => ls.set(TOKEN_KEY, t || null);
 export const tokenAsk = signal(null);           // { wrong, resolve } while the dialog is open
 let tokenPromise = null;
 const askToken = (wrong) => (tokenPromise ||= new Promise((resolve) => { tokenAsk.value = { wrong, resolve }; }).finally(() => { tokenPromise = null; tokenAsk.value = null; }));
+async function login(token) {
+  const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+  if (r.ok || r.status === 401) return r.ok;
+  let d = `${r.status}`; try { d = detailOf((await r.json()).detail, d); } catch (_) {}
+  throw new Error(d);
+}
+let signing = null;
+/** Asks for the token until it is right (or the dialog is closed: ""). One dialog for all the waiting requests. */
+const signIn = () => (signing ||= (async () => {
+  for (let wrong = false; ; wrong = true) {
+    const token = await askToken(wrong);
+    if (!token) return "";
+    if (await login(token)) { setToken(token); configPromise = null; inflight.clear(); setTimeout(invalidate); return token; }
+  }
+})().finally(() => { signing = null; }));
+/** Before the first page: away from home, signs in. A browser that has the token but not the cookie (saved by an older
+ *  version, or expired) gets it back without asking. */
+export async function enter() {
+  const c = await appConfig();
+  if (c.token_required === false || c.offline) return;
+  const token = getToken();
+  try {
+    if (token && await login(token)) { configPromise = null; inflight.clear(); return; }
+    setToken("");
+    await signIn();
+  } catch (e) { fail(t("Accesso non riuscito"), e); }
+}
+export const signOut = () => { setToken(""); return fetch("/api/logout", { method: "POST" }).catch(() => {}); };
 let configPromise = null;
-export const appConfig = () => (configPromise ||= getJson("/api/config").catch(() => ({ token_required: true })));
+export const appConfig = () => (configPromise ||= getJson("/api/config").catch(() => ({ token_required: true, offline: true })));
 let tokenForced = false;
 
 export async function authFetch(path, opts = {}, retry = true) {
   const needed = tokenForced || (await appConfig()).token_required !== false;
   let token = getToken();
   if (needed && !token) {
-    token = await askToken(!retry);
+    token = await signIn();
     if (!token) throw new Error(t("Token mancante"));
-    setToken(token);
   }
   const headers = { ...(opts.headers || {}) };
   if (token) headers.Authorization = `Bearer ${token}`;
   const r = await fetch(path, { ...opts, headers });
   if (r.status === 401) {
-    setToken("");
+    if (getToken() === token) setToken("");        // not if another request has already asked for a new one
     tokenForced = true;
     if (retry) return authFetch(path, opts, false);
   }

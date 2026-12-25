@@ -4,6 +4,9 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- **Security**: outside the home network the token is now needed to read the diary too, not only to change it (before, anyone who could reach the port or a tunnel could read it). Requests through a reverse proxy or a tunnel no longer count as coming from home, even with `NO_TOKEN_ON_LAN=true`. Asked once per device; scripts that read from outside must send `Authorization: Bearer` (#22).
+- After 10 different wrong tokens an address waits 15 minutes; the example token `change-me` is refused from outside.
+- Self-hosting guide: LibreMeal away from home with Tailscale, Cloudflare Tunnel or Caddy, all with HTTPS.
 - Voice notes are transcribed by the model when it is set up (Gemini or a transcription server), instead of the browser's own recognition, which often got foods and amounts wrong.
 - Android app (in development, #2): the Base food database is inside, Europe and World can be downloaded in Settings; AI keys entered in the app; all the data exported and imported as one file.
 - Scan barcodes with the phone camera: several products in a row, straight to the review step. The codes are read on the device, with no AI. The live camera needs HTTPS or `localhost`; on plain HTTP the same button takes a photo of the barcode (#25).

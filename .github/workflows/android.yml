@@ -129,7 +129,8 @@ jobs:
             test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/meals/daily)" = 401
             test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"ml":250}' http://127.0.0.1:8765/api/water)" = 401
             curl -sf http://127.0.0.1:8765/api/config | tee config.json; echo
-            grep -q '"food_db_ready":true' config.json
+            grep -q '"token_required":true' config.json; ! grep -q food_db_ready config.json     # nothing else to other apps
+            grep -q "base food database installed" startup.log
             sleep 8; adb exec-out screencap -p > log-page.png
             adb shell am force-stop org.libremeal.app; adb logcat -c
             adb shell am start -W -n org.libremeal.app/app.libremeal.MainActivity

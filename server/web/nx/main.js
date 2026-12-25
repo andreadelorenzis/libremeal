@@ -1,5 +1,5 @@
 // App startup: for each address finds the page in ROUTES and draws it with Preact in #nx-app.
-import { html, render, signal, Icon, Toast, TokenDialog, AskDialog, appConfig, setLang, t } from "./lib.js";
+import { html, render, signal, Icon, Toast, TokenDialog, AskDialog, appConfig, enter, setLang, t } from "./lib.js";
 
 const ROUTES = [
   { re: /^\/(?:food)?$/, load: () => import("./pages/food.js"), comp: "MealLog" },
@@ -66,5 +66,4 @@ function App() {
 // the server's language wins over the one guessed from the browser (reloads once if they differ)
 appConfig().then((c) => c?.language && setLang(c.language));
 render(html`<${App} />`, document.getElementById("nx-app"));
-addEventListener("hashchange", show);
-show();
+enter().finally(() => { addEventListener("hashchange", show); show(); });

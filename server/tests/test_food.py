@@ -238,7 +238,10 @@ def test_ground_fixes_miscopied_barcode_and_values():
 def test_log_meal_compat_shape(client, food_on, monkeypatch):
     monkeypatch.setattr(llm, "analyze_meal", lambda text, emit: [fake_item(final_calories=105, final_protein=1.3,
                                                                            final_carbs=26.9, final_fat=0.4)])
-    r = client.post("/api/log_meal", json={"query": "una banana"}, headers={"Authorization": ""})
+    from fastapi.testclient import TestClient
+    home = TestClient(client.app, client=("192.168.1.30", 1))          # no token at home only: it uses the AI key
+    assert client.post("/api/log_meal", json={"query": "una banana"}, headers={"Authorization": ""}).status_code == 401
+    r = home.post("/api/log_meal", json={"query": "una banana"})
     assert r.status_code == 200
     f = r.json()["foods"][0]
     assert f["db_id"] == "123" and f["final_calories"] == 105
