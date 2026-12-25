@@ -4,6 +4,8 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- Scan barcodes with the phone camera: several products in a row, straight to the review step. The codes are read on the device, with no AI. The live camera needs HTTPS or `localhost`; on plain HTTP the same button takes a photo of the barcode (#25).
+
 ## [0.3.0] - 2026-12-08
 
 - Settings shows the running version at the bottom, with a link to its release notes.
