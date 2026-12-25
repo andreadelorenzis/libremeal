@@ -2,7 +2,7 @@ import os
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
@@ -10,7 +10,7 @@ from sqlmodel import Session
 
 from . import ai_models, assets, backup, claude_setup, config, food, goals, i18n, mcp_server, prefs, proposals, report, water, weight
 from .db import get_engine
-from .deps import token_required
+from .deps import guard, require_token, router as login_router, token_required
 from .errors import ServiceError
 from .food.routes import router as food_router
 
@@ -47,6 +47,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(title="LibreMeal", version=VERSION, lifespan=lifespan)
+app.include_router(login_router)
 app.include_router(food_router)
 app.include_router(goals.router)
 app.include_router(report.router)
@@ -62,6 +63,15 @@ from . import openapi  # noqa: E402
 openapi.install(app)
 
 
+@app.middleware("http")
+async def token_away_from_home(request: Request, call_next):
+    try:
+        guard(request)
+    except HTTPException as e:
+        return JSONResponse(status_code=e.status_code, content={"detail": e.detail})
+    return await call_next(request)
+
+
 @app.exception_handler(ServiceError)
 async def service_error(_request: Request, exc: ServiceError):
     return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
@@ -69,6 +79,11 @@ async def service_error(_request: Request, exc: ServiceError):
 
 @app.get("/api/config")
 def get_config(request: Request):
+    if token_required(request):                   # open to everybody: only what the login needs
+        try:
+            require_token(request.headers.get("authorization", ""))
+        except HTTPException:
+            return {"language": i18n.current(), "token_required": True}
     return {"version": VERSION, "timezone": str(config.LOCAL_TZ), "language": i18n.current(),
             "food_enabled": food.enabled(), "food_db_ready": food.db_ready(), "downloads": assets.status(),
             "token_required": token_required(request)}
