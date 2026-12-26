@@ -1,5 +1,5 @@
 // App startup: for each address finds the page in ROUTES and draws it with Preact in #nx-app.
-import { html, render, signal, Icon, Toast, TokenDialog, AskDialog, appConfig, enter, setLang, t } from "./lib.js";
+import { html, render, signal, Icon, Toast, TokenDialog, AskDialog, appConfig, enter, setLang, ss, t } from "./lib.js";
 
 const ROUTES = [
   { re: /^\/(?:food)?$/, load: () => import("./pages/food.js"), comp: "MealLog" },
@@ -42,7 +42,12 @@ async function show() {
     restoreScroll();
     return;
   }
-  const mod = await hit.r.load();
+  let mod;
+  try { mod = await hit.r.load(); }
+  catch (e) {                                 // server gone: the reload shows the browser's error, or the Android app's page
+    if (Date.now() - ss.get("reloaded", 0) < 10000) throw e;
+    ss.set("reloaded", Date.now()); location.reload(); return;
+  }
   if (my !== seq) return;
   const section = hit.r.section || "food";
   document.documentElement.dataset.section = "food";      // one accent color (green) for the whole app

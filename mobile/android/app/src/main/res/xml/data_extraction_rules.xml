@@ -4,12 +4,14 @@
     <cloud-backup>
         <include domain="file" path="data/" />
         <exclude domain="file" path="data/ai_keys.json" />
+        <exclude domain="file" path="data/server.json" />
         <exclude domain="file" path="data/images/" />
         <exclude domain="file" path="data/backups/" />
     </cloud-backup>
     <device-transfer>
         <include domain="file" path="data/" />
         <exclude domain="file" path="data/ai_keys.json" />
+        <exclude domain="file" path="data/server.json" />
         <exclude domain="file" path="data/images/" />
         <exclude domain="file" path="data/backups/" />
     </device-transfer>

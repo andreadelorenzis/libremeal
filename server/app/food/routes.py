@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlmodel import Session
 
 from ..i18n import tr
-from .. import food
+from .. import config, food
 from ..db import get_session
 from ..deps import require_dashboard
 from . import saved, service
@@ -352,8 +352,9 @@ def product_image(code: str):
     if found is None:
         raise HTTPException(404, tr("No photo for this product", "Nessuna foto per questo prodotto"))
     data, source = found
-    return Response(content=data, media_type="image/jpeg",
-                    headers={"X-Image-Source": source, "Cache-Control": "private, max-age=86400"})
+    # in the Android app the same address can have another photo, on the server it connects to (connection.py)
+    cache = "no-cache" if config.ON_DEVICE else "private, max-age=86400"
+    return Response(content=data, media_type="image/jpeg", headers={"X-Image-Source": source, "Cache-Control": cache})
 
 
 # ---------- food groups ----------

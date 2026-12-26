@@ -94,6 +94,46 @@ function Keys({ onSaved }) {
       <div class="actions"><button type="button" class="btn" onClick=${() => setEdit(null)}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`}`;
 }
 
+// Android app: the diary on the phone, or the one of a LibreMeal server (server/app/connection.py). Switching reloads
+// everything, because the pages come from the server too.
+function Connection() {
+  const app = config.value.app, server = app.mode === "server";
+  const [dlg, setDlg] = useState(false), [list, setList] = useState(app.servers), [url, setUrl] = useState(app.url || app.servers[0]?.url || ""), [tok, setTok] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  const restart = () => { setToken(""); history.replaceState(null, "", "/"); location.reload(); };
+  const connect = async () => {
+    setBusy(true); setErr("");
+    // token left empty: the one remembered for this address, if any
+    try { await send("PUT", "/api/app/connection", { url, token: tok.trim() || null }, { refresh: false }); restart(); }
+    catch (e) { setErr(e.message); setBusy(false); }
+  };
+  const known = list.find((x) => x.url === url);
+  const pick = (u) => { setUrl(u); setTok(""); setErr(""); };
+  const forget = async () => {
+    try { const s = await send("DELETE", `/api/app/servers?url=${encodeURIComponent(url)}`, undefined, { refresh: false }); setList(s.servers); pick(s.servers[0]?.url || ""); }
+    catch (e) { setErr(e.message); }
+  };
+  const phone = async () => {
+    if (!(await ask({ title: t("Usare il diario su questo telefono?"), ok: t("Usa il telefono"), text: t("Ritrovi il diario che c'era sul telefono, senza i pasti registrati sul server. Quelli restano sul server, e puoi ricollegarti quando vuoi.") }))) return;
+    try { await send("DELETE", "/api/app/connection", undefined, { refresh: false }); restart(); } catch (e) { fail(t("Non riuscito"), e); }
+  };
+  return html`<${Panel} title=${t("Dove sta il diario")}><div class="pad set-rows" id="connection">
+    <${Row} title=${server ? t("Sul tuo server") : t("Su questo telefono")} hint=${server ? app.url : t("Hai LibreMeal su un computer o un server? Collegalo, e l'app usa quel diario.")}>
+      <span style="display:flex;gap:8px"><button class=${`btn sm ${server ? "" : "primary"}`} onClick=${() => { setErr(""); setDlg(true); }}>${server ? t("Cambia") : t("Collega un server")}</button>
+      ${server && html`<button class="btn sm" onClick=${phone}>${t("Usa il telefono")}</button>`}</span><//>
+    ${server && html`<p class="note">${t("Pasti, chiavi IA e impostazioni sono quelli del server: deve essere acceso e raggiungibile. Il diario del telefono è rimasto da parte.")}</p>`}
+  </div>
+  ${dlg && html`<${Dialog} title=${t("Collega un server")} onClose=${() => setDlg(false)} onSubmit=${connect}>
+    ${list.length > 0 && html`<label>${t("Server già usati")} <span style="display:flex;gap:8px;align-items:center"><select class="field" id="servers" style="flex:1;min-width:0" value=${known ? url : ""} onChange=${(e) => pick(e.target.value)}>
+      ${list.map((x) => html`<option value=${x.url} selected=${x.url === url}>${x.url}</option>`)}<option value="" selected=${!known}>${t("Nuovo server…")}</option></select>
+      ${known && url !== app.url && html`<${IconBtn} icon="x" kind="danger" tip=${t("Togli dall'elenco")} onClick=${forget} />`}</span></label>`}
+    <label>${t("Indirizzo")} <input class="field" name="url" value=${url} onInput=${(e) => setUrl(e.target.value)} required placeholder="http://192.168.1.20:8080" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck=${false} autoFocus /></label>
+    <label>${t("Token (facoltativo)")} <input class="field" name="token" type="password" value=${tok} onInput=${(e) => setTok(e.target.value)} placeholder=${known?.has_token ? "••••••••" : ""} autocomplete="off" /></label>
+    <p class="note">${t("È APP_TOKEN nel file .env del server. Sulla rete di casa di solito non serve; fuori casa sì.")}</p>
+    ${!server && html`<p class="note">${t("Il diario di questo telefono non si perde e non si unisce a quello del server: resta da parte, e lo ritrovi tornando qui. Per portarlo sul server usa prima Esporta, poi Importa quando sei collegato: sostituisce i dati del server.")}</p>`}
+    ${err && html`<p class="note" role="alert" style="color:var(--danger)">${err}</p>`}
+    <div class="actions"><button type="button" class="btn" onClick=${() => setDlg(false)}>${t("Annulla")}</button><button class="btn primary" disabled=${busy}>${busy ? t("Collegamento…") : t("Collega")}</button></div><//>`}<//>`;
+}
+
 function Access() {
   const [dlg, setDlg] = useState(false), [tok, setTok] = useState(""), cur = getToken();
   return html`<${Panel} title=${t("Accesso")}><div class="pad set-rows">
@@ -216,6 +256,6 @@ export function Settings() {
   useEffect(() => { appConfig().then((c) => (config.value = c)); }, []);
   if (!config.value) return html`<${PageHead} title=${t("Impostazioni")} />`;
   return html`<${PageHead} title=${t("Impostazioni")} />
-    <div class="grid2"><div class="stack"><${Look} /><${Profile} /><${Prefs} /><${onDevice() ? Tiers : Downloads} /></div><div class="stack"><${Models} />${!onDevice() && html`<${Access} />`}<${Backups} /><${Groups} /></div></div>
+    <div class="grid2"><div class="stack">${config.value.app && html`<${Connection} />`}<${Look} /><${Profile} /><${Prefs} /><${onDevice() ? Tiers : Downloads} /></div><div class="stack"><${Models} />${!config.value.app && html`<${Access} />`}<${Backups} /><${Groups} /></div></div>
     <${Version} />`;
 }

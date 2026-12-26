@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.routing import Route
 from sqlmodel import Session
 
-from . import ai_keys, ai_models, assets, backup, claude_setup, config, food, goals, i18n, prefs, proposals, report, water, weight
+from . import ai_keys, ai_models, assets, backup, claude_setup, config, connection, food, goals, i18n, prefs, proposals, report, water, weight
 from .db import get_engine
 from .deps import guard, require_token, router as login_router, token_required
 from .errors import ServiceError
@@ -49,11 +49,14 @@ async def lifespan(_app):
     report.start_scheduler()
     backup.start_scheduler()
     claude_setup.start()                         # Claude Code, if INSTALL_CLAUDE_CODE=true and missing
-    if mcp_server is None:
-        yield
-        return
-    async with mcp_server.endpoint.lifespan():   # MCP server on /mcp (mcp_server.py)
-        yield
+    try:
+        if mcp_server is None:
+            yield
+        else:
+            async with mcp_server.endpoint.lifespan():   # MCP server on /mcp (mcp_server.py)
+                yield
+    finally:
+        await connection.close()
 
 
 app = FastAPI(title="LibreMeal", version=VERSION, lifespan=lifespan)
@@ -64,6 +67,7 @@ app.include_router(report.router)
 app.include_router(ai_models.router)
 app.include_router(ai_keys.router)
 app.include_router(tiers_router)
+app.include_router(connection.router)
 app.include_router(i18n.router)
 app.include_router(backup.router)
 app.include_router(prefs.router)
@@ -84,6 +88,9 @@ async def token_away_from_home(request: Request, call_next):
     return await call_next(request)
 
 
+app.add_middleware(connection.Forward)           # Android app connected to a server. Last added, first run
+
+
 @app.exception_handler(ServiceError)
 async def service_error(_request: Request, exc: ServiceError):
     return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
@@ -100,12 +107,12 @@ def get_config(request: Request):
             "food_enabled": food.enabled(), "food_db_ready": food.db_ready(),
             "transcribe": food.can_transcribe(),
             "downloads": [] if config.ON_DEVICE else assets.status(), "on_device": config.ON_DEVICE,
-            "token_required": token_required(request)}
+            "app": connection.state() if config.ON_DEVICE else None, "token_required": token_required(request)}
 
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "version": VERSION}
+    return {"ok": True, "version": VERSION, **({"on_device": True} if config.ON_DEVICE else {})}
 
 
 class WebFiles(StaticFiles):

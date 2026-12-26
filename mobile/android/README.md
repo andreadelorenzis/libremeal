@@ -18,6 +18,9 @@ Nothing is rewritten: the APK is built from the same code as the Docker image. T
   there at the first start; **Europe** (2 M, 125 MB to download) and **World** (3.2 M, 202 MB) come from Settings, one at a
   time, with checksum and resume (`server/app/food/tiers.py`).
 - **AI keys**: entered in Settings (`server/app/ai_keys.py`): Gemini, Claude, or an OpenAI-compatible server.
+- **Connected to a server** (`server/app/connection.py`): the app's own server forwards everything, pages included, to the
+  user's LibreMeal and adds its token. The WebView stays on `127.0.0.1`, a secure context, so camera and microphone work
+  without HTTPS. The address is in `data/server.json`, out of the backup; the phone's diary is not touched.
 - **Camera and microphone**: asked the first time they are used, for the barcode scanner, meal photos and voice notes.
 - **Files**: `<input type="file">` opens the camera or the system picker; downloads (export, CSV diary) are saved where
   the user chooses; links outside the app open in the browser.
@@ -44,9 +47,7 @@ Redmi Note 10 Pro (Android 13), arm64 debug build:
 
 ## To do (#2)
 
-- Try on a real phone what is still untested there: microphone, meal photos, export and import, a World download with
-  the screen off. The barcode scanner works.
-- The landing download button.
+- Try a World download with the screen off. The rest works on a real phone: scanner, photos, voice notes, export, import.
 
 ## Build it
 
