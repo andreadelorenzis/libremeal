@@ -10,7 +10,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 - After 10 different wrong tokens an address waits 15 minutes; the example token `change-me` is refused from outside.
 - Self-hosting guide: LibreMeal away from home with Tailscale, Cloudflare Tunnel or Caddy, all with HTTPS.
 - Voice notes are transcribed by the model when it is set up (Gemini or a transcription server), instead of the browser's own recognition, which often got foods and amounts wrong.
-- **Android app**: everything on the phone, no server. Signed APK on every release, with 278,000 foods inside; Europe and World can be downloaded in Settings, AI keys are entered in the app. How to install it: [docs/android.md](docs/android.md) (#2).
+- **Android app**: everything on the phone, no server. Signed APK on every release, with 278,000 foods inside; Europe and World can be downloaded in Settings, AI keys are entered in the app. How to install it: [Android guide](https://libremeal.org/android/) (#2).
 - The Android app can connect to your LibreMeal server (0.4.0 or later) and use its diary; the phone's own is kept aside and comes back when you disconnect.
 - All the data exported and imported as one file, to move it between a phone and a server.
 - Scan barcodes with the phone camera: several products in a row, straight to the review step. The codes are read on the device, with no AI. The live camera needs HTTPS or `localhost`; on plain HTTP the same button takes a photo of the barcode (#25).
