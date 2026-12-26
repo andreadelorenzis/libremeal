@@ -44,11 +44,11 @@
       <p class="lead">Type, say or photograph your meals. LibreMeal finds every food among <b>3.16 million</b> on your own disk,
         works out grams, calories and macros, and keeps your diary where it belongs: at home.</p>
       <div class="cta">
-        <a class="btn primary" href="#get">Install in one command</a>
+        <a class="btn primary" href="#get">Get the Android app</a>
         <a class="btn" href="#demo">Try the demo</a>
       </div>
-      <p class="hero-app"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
-        <span>Not into servers? <b>There is an Android app</b>: everything on your phone, no server. <a href="#app">Get the app</a></span></p>
+      <p class="hero-app"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="7" rx="2.5"/><rect x="2" y="13.5" width="20" height="7" rx="2.5"/><path d="M6 7h.01M6 17h.01"/></svg>
+        <span>Have a server or a Raspberry Pi? <b>Host it yourself</b> with one command. <a href="#install">See how</a></span></p>
     </div>
 
     <div class="demo" aria-label="Animated demo: a sentence becomes two meals with calories and macros">
@@ -187,44 +187,54 @@
   </section>
 
   <section class="get" id="get">
-    <h2>Two ways to run it</h2>
-    <p class="sub">The same app, on your own server or all on your phone.</p>
+    <p class="eyebrow">Get LibreMeal</p>
+    <h2>Start on your phone.<br>Or host it yourself.</h2>
+    <p class="sub">Either way it is the same app, and the diary stays with you.</p>
     <div class="get-grid">
-      <article class="opt main" id="install">
-        <header><span class="opt-ico" aria-hidden="true">🖥️</span><div><h3>Self-hosted</h3><span class="badge on">Available now</span></div></header>
-        <p>One Docker container on your computer, a home server or a Raspberry Pi. Use it from every device on your network.</p>
+      <article class="opt main" id="app">
+        <svg class="opt-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 5h3M12 18.5h.01"/></svg>
+        <h3>Android app</h3>
+        <p class="who">The quickest way to start: install it and log your first meal.</p>
         <ul class="ticks">
-          <li>The <b>full database</b>, searched in a fraction of a second.</li>
-          <li>Claude with your <b>Pro/Max subscription</b>, local models with Ollama.</li>
-          <li>Nightly backups, one command to update.</li>
+          <li>Everything on your phone: no server, no account</li>
+          <li><b>278,000 foods inside</b>, up to 3.16 million to download</li>
+          <li>Barcode scanner, voice notes and meal photos</li>
+          <li>Connects to your own server whenever you want</li>
         </ul>
-        <div class="tabs" role="tablist" aria-label="Operating system">
-          <button role="tab" aria-selected="true" aria-controls="t-unix" id="tab-unix">Linux · macOS · Pi</button>
-          <button role="tab" aria-selected="false" aria-controls="t-win" id="tab-win" tabindex="-1">Windows</button>
+        <div class="opt-act">
+          <div class="opt-btns">
+            <a class="btn primary" href="https://github.com/andreadelorenzis/libremeal/releases/latest/download/libremeal-android.apk">Download the APK</a>
+            <a class="btn" href="android/">How to install it</a>
+          </div>
+          <p class="note">About 70 MB, for Android 7 or later. It is not on the Play Store, so Android asks you to confirm.</p>
         </div>
-        <div class="code" role="tabpanel" id="t-unix" aria-labelledby="tab-unix">
-          <code>curl -fsSL https://libremeal.org/install.sh | bash</code>
-          <button class="copy" data-copy>Copy</button>
-        </div>
-        <div class="code" role="tabpanel" id="t-win" aria-labelledby="tab-win" hidden>
-          <code>irm https://libremeal.org/install.ps1 | iex</code>
-          <button class="copy" data-copy>Copy</button>
-        </div>
-        <p class="note">You need <a href="https://docs.docker.com/get-docker/">Docker</a>. The script asks for an optional
-          Gemini key, picks a free port and prints the address. Run it again to update.</p>
-        <a class="btn primary" href="self-hosting/">Read the self-hosting guide</a>
       </article>
-      <article class="opt" id="app">
-        <header><span class="opt-ico" aria-hidden="true">📱</span><div><h3>Android app</h3><span class="badge on">Available now</span></div></header>
-        <p>Everything on your phone: no server, no account. Your diary and your AI key stay on the device.</p>
+      <article class="opt" id="install">
+        <svg class="opt-ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3.5" width="20" height="7" rx="2.5"/><rect x="2" y="13.5" width="20" height="7" rx="2.5"/><path d="M6 7h.01M6 17h.01"/></svg>
+        <h3>Self-hosted</h3>
+        <p class="who">For a computer, a home server or a Raspberry Pi.</p>
         <ul class="ticks">
-          <li><b>278,000 foods inside</b>, searched offline. Europe (131 MB) or all 3.16 million (212 MB) to download when you want.</li>
-          <li>Barcode scanner, voice notes and meal photos.</li>
-          <li>Export and import your diary any time.</li>
+          <li>One diary, from every device on your network</li>
+          <li>The <b>full database</b>, searched in a fraction of a second</li>
+          <li>Claude with your <b>Pro/Max subscription</b>, or local models</li>
+          <li>Nightly backups, one command to install and update</li>
         </ul>
-        <a class="btn primary" href="https://github.com/andreadelorenzis/libremeal/releases/latest/download/libremeal-android.apk">Download the APK</a>
-        <p class="note">About 70 MB, for Android 7 or later. It is not on the Play Store, so Android asks you to confirm:
-          <a href="android/">how to install it</a>.</p>
+        <div class="opt-act">
+          <div class="tabs" role="tablist" aria-label="Operating system">
+            <button role="tab" aria-selected="true" aria-controls="t-unix" id="tab-unix">Linux · macOS · Pi</button>
+            <button role="tab" aria-selected="false" aria-controls="t-win" id="tab-win" tabindex="-1">Windows</button>
+          </div>
+          <div class="code" role="tabpanel" id="t-unix" aria-labelledby="tab-unix">
+            <code>curl -fsSL https://libremeal.org/install.sh | bash</code>
+            <button class="copy" data-copy>Copy</button>
+          </div>
+          <div class="code" role="tabpanel" id="t-win" aria-labelledby="tab-win" hidden>
+            <code>irm https://libremeal.org/install.ps1 | iex</code>
+            <button class="copy" data-copy>Copy</button>
+          </div>
+          <div class="opt-btns"><a class="btn" href="self-hosting/">Self-hosting guide</a></div>
+          <p class="note">You need <a href="https://docs.docker.com/get-docker/">Docker</a>. The script picks a free port and prints the address.</p>
+        </div>
       </article>
     </div>
   </section>
