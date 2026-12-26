@@ -21,6 +21,10 @@ LOCAL_TZ = _tz()
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
 # true = from the home network the app does not ask for the token
 NO_TOKEN_ON_LAN = _flag("NO_TOKEN_ON_LAN", "true")
+# true = the server runs inside the Android app: food database tiers and AI keys are managed in Settings (food/tiers.py,
+# ai_keys.py), and there is no .env file to mention
+ON_DEVICE = _flag("ON_DEVICE", "false")
+FOOD_DB_DIR = os.environ.get("FOOD_DB_DIR", "") or str(DATA_DIR / "fooddb")
 # language until one is chosen in Settings: en | it
 DEFAULT_LANGUAGE = os.environ.get("DEFAULT_LANGUAGE", "en").strip().lower() or "en"
 
@@ -45,6 +49,9 @@ FOOD_DB_SHA256 = os.environ.get("FOOD_DB_SHA256", "").strip().lower()
 
 
 def food_db_path() -> Path:
+    if ON_DEVICE:
+        from .food.tiers import active_path
+        return active_path()
     return Path(FOOD_DB_PATH) if FOOD_DB_PATH else DATA_DIR / "foods.db"
 
 

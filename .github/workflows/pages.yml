@@ -4,7 +4,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "docs/self-hosting.md", "docs/privacy.md", "scripts/build_pages.py", "server/web/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
+    paths: ["site/**", "docs/screenshots/**", "docs/brand/**", "docs/self-hosting.md", "docs/android.md", "docs/privacy.md", "scripts/build_pages.py", "server/web/**", "install.sh", "install.ps1", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

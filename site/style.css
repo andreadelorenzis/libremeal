@@ -237,22 +237,9 @@ h1 { text-wrap: balance; font-size: clamp(38px, 4.6vw, 58px); font-weight: 600; 
 .opt-ico { font-size: 24px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 14px; background: var(--green-soft); flex: none; }
 .badge { font: 500 12px var(--mono); color: var(--muted); }
 .badge.on { color: var(--green-ink); }
-/* the Android app is not out yet: a quieter card, "planned" bullets instead of green ticks */
-.opt.soon { background: var(--bg2); padding: 0; overflow: hidden; }
-.opt.soon .strip { padding: 10px 26px; font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
-  background: repeating-linear-gradient(135deg, var(--panel2) 0 10px, var(--panel) 10px 20px); border-bottom: 1px solid var(--rule); }
-.soon-body { padding: 26px; display: flex; flex-direction: column; flex: 1; }
-.soon-body > p { color: var(--muted); margin: 0; }
-.opt.soon h3 { color: color-mix(in srgb, var(--ink) 80%, var(--muted)); }
-.opt-ico.dim { background: var(--panel2); filter: grayscale(1); }
-.plans { list-style: none; padding: 0; margin: 14px 0 0; color: var(--muted); }
-.plans li { padding-left: 26px; position: relative; margin: 10px 0; }
-.plans li::before { content: ""; position: absolute; left: 3px; top: .55em; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
-.opt.soon .btn { margin-top: auto; }
-.opt.soon .plans { margin-bottom: 22px; }
-.hero-soon { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 520px; }
-.hero-soon svg { flex: none; margin-top: 3px; color: var(--green-ink); }
-.hero-soon b { color: var(--ink); font-weight: 600; }
+.hero-app { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 0; font-size: 15px; line-height: 1.5; color: var(--muted); max-width: 520px; }
+.hero-app svg { flex: none; margin-top: 3px; color: var(--green-ink); }
+.hero-app b { color: var(--ink); font-weight: 600; }
 .tiers { display: grid; gap: 8px; margin-top: 18px; }
 .tiers div {
   display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: baseline;
@@ -314,9 +301,10 @@ h1 { text-wrap: balance; font-size: clamp(38px, 4.6vw, 58px); font-weight: 600; 
 .doc li { margin: 6px 0; }
 .doc strong { color: var(--ink); font-weight: 600; }
 .doc code { font: 400 .88em var(--mono); background: var(--panel2); border: 1px solid var(--rule); border-radius: 5px; padding: 1px 5px; }
+.doc p code, .doc li code { overflow-wrap: anywhere; }
 .doc pre { background: #0a0d10; color: #e6efe9; border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
 .doc pre code { background: none; border: 0; padding: 0; color: inherit; font-size: 14px; }
-.doc table { border-collapse: collapse; width: 100%; font-size: 14.5px; display: block; overflow-x: auto; }
+.doc table { margin: 0 0 18px; border-collapse: collapse; width: 100%; font-size: 14.5px; display: block; overflow-x: auto; }
 .doc th, .doc td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .doc th { color: var(--muted); font-weight: 500; }
 .doc td:first-child code { white-space: nowrap; }

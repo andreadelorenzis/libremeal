@@ -71,7 +71,11 @@ def _session() -> str:
 
 
 def cookie_ok(request: Request) -> bool:
-    return bool(config.APP_TOKEN) and _same(request.cookies.get(COOKIE, ""), _session())
+    cookie = request.cookies.get(COOKIE, "")
+    if not config.APP_TOKEN:
+        return False
+    # the Android app puts its own token, new at every start, in the WebView's cookie
+    return _same(cookie, _session()) or (config.ON_DEVICE and _same(cookie, config.APP_TOKEN))
 
 
 def token_required(request: Request) -> bool:
@@ -134,7 +138,9 @@ def _check(request: Request, ok: bool, secret: str):
                                     "Per usare LibreMeal da fuori casa imposta APP_TOKEN nel file .env con un testo "
                                     "lungo e casuale, poi riavvialo"))
     source = _source(request)
-    if _blocked(source):
+    # in the Android app every program on the phone has the same address: one could lock the app out of itself. The
+    # token there is long and random, so there is nothing to guess
+    if not config.ON_DEVICE and _blocked(source):
         raise HTTPException(429, tr("Too many wrong tokens: try again in 15 minutes",
                                     "Troppi token sbagliati: riprova tra 15 minuti"))
     if not ok:

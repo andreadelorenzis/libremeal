@@ -13,7 +13,9 @@ import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, UploadFile
+from fastapi.responses import FileResponse
+from starlette.background import BackgroundTask
 
 from .i18n import tr
 from . import config
@@ -179,6 +181,63 @@ def maybe_backup(now: datetime | None = None) -> dict | None:
     return make_backup()
 
 
+# ---------- one file to keep, or to move to another phone or server ----------
+
+def export_file() -> Path:
+    """A consistent copy of the database in a temporary file (the caller deletes it). AI keys are not in it."""
+    import os
+    import tempfile
+    fd, name = tempfile.mkstemp(suffix=".tmp", dir=backup_dir())
+    os.close(fd)
+    try:
+        with _lock:
+            src, dst = sqlite3.connect(_db_path()), sqlite3.connect(name)
+            try:
+                src.backup(dst)
+            finally:
+                dst.close()
+                src.close()
+    except Exception:
+        Path(name).unlink(missing_ok=True)
+        raise
+    return Path(name)
+
+
+def check_database(path: Path):
+    """Raises if the file is not a whole LibreMeal database."""
+    try:
+        conn = sqlite3.connect(path)
+        try:
+            tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+            whole = conn.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        finally:
+            conn.close()
+    except sqlite3.DatabaseError:
+        tables, whole = set(), False
+    if not whole or not {"meal", "mealitem", "catalogitem"} <= tables:
+        raise ServiceError(tr("This file is not a LibreMeal export", "Questo file non è un export di LibreMeal"))
+
+
+def import_file(source) -> dict:
+    """Replaces the data with those of an exported file; the state before goes in a "before restore" backup."""
+    import shutil
+    now = datetime.now(config.LOCAL_TZ)
+    while (target := backup_dir() / f"libremeal-{now:%Y%m%d-%H%M%S}-imported.db").exists():
+        now += timedelta(seconds=1)
+    try:
+        with target.open("wb") as f:
+            shutil.copyfileobj(source, f)
+        check_database(target)
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
+    out = restore(target.name)
+    from .db import get_engine, reset_engine
+    reset_engine()                               # an export of an older version gets the missing tables and columns
+    get_engine()
+    return out
+
+
 _started = False
 
 
@@ -213,6 +272,19 @@ def backups():
 @router.post("")
 def backup_now():
     return make_backup("manuale")
+
+
+@router.get("/export")
+def export_api():
+    path = export_file()
+    name = f"libremeal-export-{datetime.now(config.LOCAL_TZ):%Y%m%d}.db"
+    return FileResponse(path, media_type="application/octet-stream", filename=name,
+                        background=BackgroundTask(path.unlink, missing_ok=True))
+
+
+@router.post("/import")
+def import_api(file: UploadFile):
+    return import_file(file.file)
 
 
 @router.post("/{name}/restore")

@@ -99,7 +99,8 @@ addEventListener("pagehide", () => { for (const j of [...pending]) { clearTimeou
 // ---------- API ----------
 // version grows after every write: open pages reload the data without «Caricamento…»
 export const version = signal(0);
-export const invalidate = () => { version.value++; };
+// /api/config too: a new AI key or model turns the analysis on
+export const invalidate = () => { configPromise = null; inflight.clear(); version.value++; };
 
 // several components asking for the same address at the same time (e.g. several cards of a page) make a single request
 const inflight = new Map();

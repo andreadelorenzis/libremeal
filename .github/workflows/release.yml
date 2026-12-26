@@ -1,4 +1,5 @@
-# On every tag v*: multi-architecture image (amd64 for PCs and servers, arm64 for Raspberry Pi and Apple Silicon)
+# On every tag v*: the Android app (android.yml: built, signed, tried on an emulator), attached to the GitHub release
+# with its checksums, and the multi-architecture image (amd64 for PCs and servers, arm64 for Raspberry Pi and Apple Silicon)
 # on ghcr.io/andreadelorenzis/libremeal, tagged with the version and "latest".
 name: release
 on:
@@ -40,8 +41,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  android:
+    uses: ./.github/workflows/android.yml
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
   github-release:
-    needs: image
+    needs: [image, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -50,8 +57,13 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           awk -v v="$version" '$0 ~ "^## \[?"v"\]?" {on=1; next} on && /^## / {exit} on {print}' CHANGELOG.md > notes.md
           [ -s notes.md ] || echo "LibreMeal $GITHUB_REF_NAME" > notes.md
+      - uses: actions/download-artifact@v4
+        with:
+          name: libremeal-apk
+          path: apk
+      - run: cd apk && sha256sum *.apk | tee SHA256SUMS
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           flags=""; case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" --title "LibreMeal $GITHUB_REF_NAME" --notes-file notes.md $flags
+          gh release create "$GITHUB_REF_NAME" --title "LibreMeal $GITHUB_REF_NAME" --notes-file notes.md $flags apk/*.apk apk/SHA256SUMS

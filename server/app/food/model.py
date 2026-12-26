@@ -116,13 +116,20 @@ def complete(system: str, messages: list[Msg], tools: list[ToolSpec], out: type[
 
 # ---------- voice ----------
 
-TRANSCRIBE_PROMPT = ("Transcribe this audio faithfully, in the language spoken (usually {language}). It describes a "
-                     "meal: answer only with the transcribed text, no comments.")
+TRANSCRIBE_PROMPT = ("Transcribe this audio faithfully, in the language spoken (usually {language}). Someone is "
+                     "saying what they ate or drank: expect foods, dishes, brands, amounts and times of day, and when a "
+                     "word is unclear prefer the food that sounds like it. Write amounts as digits with their unit "
+                     "(\"80 g\", \"2\"). Leave out hesitations, and when the speaker corrects themselves keep the "
+                     "correction. Add nothing that was not said. Answer only with the transcribed text, no comments; "
+                     "if nobody speaks, answer with an empty text.")
 
 
 def transcription_problem() -> str | None:
     if config.TRANSCRIBE_BASE_URL or config.GEMINI_API_KEY:
         return None
+    if config.ON_DEVICE:
+        return tr("voice notes need a Gemini key: add it in Settings",
+                  "per le note vocali serve una chiave Gemini: aggiungila in Impostazioni")
     return tr("transcription not set up: set TRANSCRIBE_BASE_URL (e.g. faster-whisper) or GEMINI_API_KEY",
               "trascrizione non configurata: imposta TRANSCRIBE_BASE_URL (es. faster-whisper) o GEMINI_API_KEY")
 

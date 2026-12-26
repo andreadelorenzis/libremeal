@@ -31,6 +31,11 @@ def get_encoder(model: str | None = None):
     return _encoders[model]
 
 
+def has_embeddings() -> bool:
+    """False = full-text search only: a database without vectors (the tiers of the Android app)."""
+    return local_meta().get("embeddings") is not False
+
+
 def encoder_model() -> str:
     return local_meta().get("embedding_model", localdb.EMBEDDING_MODEL)
 
@@ -115,6 +120,8 @@ def bits_index() -> np.ndarray:
 
 def warmup():
     """Embedding model and index in memory ready before the first search."""
+    if not has_embeddings():
+        return
     get_encoder()
     bits_index()
 
@@ -159,14 +166,16 @@ def fts_words(text: str) -> list[str]:
 def _search_local(query_text: str, top_k: int) -> tuple[list[dict], list[str]]:
     try:
         conn = _local_conn()
-        qv = localdb.normalize(np.array(list(get_encoder().embed([query_text])), dtype=np.float32))[0]
         cols = "f.rowid, f.id, f.name, f.brand, f.serving_size_g, f.calories_100g, f.protein_100g, " \
                "f.carbs_100g, f.fat_100g, f.fiber_100g, f.scans, f.completeness"
         names = [c.split(".")[1] for c in cols.split(", ")]
         merged: dict = {}
 
         # vector: Hamming KNN on the bits (in memory), then cosine on the candidates' int8 vectors
-        ids = localdb.hamming_top(bits_index(), localdb.to_bits(qv), max(CANDIDATES, top_k)).tolist()
+        ids = []
+        if has_embeddings():
+            qv = localdb.normalize(np.array(list(get_encoder().embed([query_text])), dtype=np.float32))[0]
+            ids = localdb.hamming_top(bits_index(), localdb.to_bits(qv), max(CANDIDATES, top_k)).tolist()
         if ids:
             marks = ",".join("?" * len(ids))
             cand = conn.execute(f"SELECT {cols}, f.embedding FROM foods f WHERE f.rowid IN ({marks})", ids).fetchall()

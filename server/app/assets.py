@@ -37,17 +37,23 @@ class Asset:
     space_factor: float                             # free space required, in multiples of the pack
     workdir: Callable[[], Path]                     # where to download the .part (same disk as the destination)
     on_ready: Callable[[], None] | None = None
+    remove: Callable[[], None] = lambda: None       # undoes install, if cancelled meanwhile
     state: dict = field(default_factory=lambda: {"status": "idle"})
+    cancel: threading.Event = field(default_factory=threading.Event)     # set: the download stops and is deleted
 
 
 class AssetError(RuntimeError):
     pass
 
 
+class Cancelled(Exception):
+    pass
+
+
 # ---------- food DB ----------
 
-def _install_foods(package: Path):
-    target = config.food_db_path()
+def install_foods(package: Path, target: Path | None = None):
+    target = target or config.food_db_path()
     tmp = target.with_name(target.name + ".tmp")
     tmp.unlink(missing_ok=True)
     try:
@@ -60,7 +66,8 @@ def _install_foods(package: Path):
             n = conn.execute("SELECT max(rowid) FROM foods").fetchone()[0] or 0
         finally:
             conn.close()
-        if "embedding_model" not in meta or n <= 0:
+        # the tiers of the Android app have no embeddings, and say so
+        if ("embedding_model" not in meta and meta.get("embeddings") != "false") or n <= 0:
             raise AssetError("foods.db not valid: meta or foods table missing")
         os.replace(tmp, target)
     finally:
@@ -80,7 +87,7 @@ def _foods_ready():
 ASSETS = [
     Asset("foods_db", "Food database", "foods.db.gz",
           url=lambda: config.FOOD_DB_URL, sha256=lambda: config.FOOD_DB_SHA256,
-          installed=lambda: config.food_db_path().exists(), install=_install_foods, space_factor=2.8,
+          installed=lambda: config.food_db_path().exists(), install=install_foods, space_factor=2.8,
           workdir=lambda: config.food_db_path().parent, on_ready=_foods_ready),
 ]
 _lock = threading.Lock()
@@ -139,6 +146,8 @@ def _download(asset: Asset, part: Path) -> str:
         last = 0.0
         with part.open(mode) as f:
             while chunk := r.read(CHUNK):
+                if asset.cancel.is_set():
+                    raise Cancelled
                 f.write(chunk)
                 h.update(chunk)
                 have += len(chunk)
@@ -166,12 +175,19 @@ def fetch(asset: Asset) -> bool:
         print(f"[assets] {asset.label}: checksum verified, installing")
         _set(asset, status="installing")
         asset.install(part)
+        if asset.cancel.is_set():
+            asset.remove()
+            raise Cancelled
         part.unlink(missing_ok=True)
         _set(asset, status="ready", error=None)
         print(f"[assets] {asset.label}: ready")
         if asset.on_ready:
             asset.on_ready()
         return True
+    except Cancelled:
+        part.unlink(missing_ok=True)
+        asset.state = {"status": "idle"}
+        return False
     except Exception as e:
         _set(asset, status="error", error=str(e))
         print(f"[assets] {asset.label}: error: {e}")

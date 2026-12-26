@@ -63,6 +63,8 @@ docker run -d --name libremeal -p 8080:8000 \
 
 - **On your home Wi-Fi**: open `http://<your computer's IP>:8080` on the phone (find the IP in your network
   settings, e.g. `192.168.1.20`). In the browser menu choose **Add to Home screen**: LibreMeal then opens like an app.
+- **On Android**, the [LibreMeal app](android.md#connect-it-to-your-server) can connect to your server: the live barcode
+  scanner and voice notes work there even without HTTPS.
 - **Away from home**: three ways, from the simplest, in [Away from home](#away-from-home).
 - **Scanning barcodes**: browsers allow the live camera only over HTTPS (or on `localhost`). On the plain `http://`
   address of your home network, the scan button takes a photo of the barcode instead.

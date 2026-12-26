@@ -219,6 +219,8 @@ td.acts { text-align: right; }
 .ib.danger:hover { background: var(--warn-soft); color: var(--danger); }
 .ib[data-tip]:hover::after, .ib[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; right: calc(100% + 6px); top: 50%; transform: translateY(-50%);
   background: var(--ink); color: var(--panel); font: 500 .72rem/1.4 var(--sans); padding: 3px 7px; border-radius: 4px; white-space: nowrap; pointer-events: none; z-index: 5; }
+/* touch screens have no hover: the label would stay there after a tap, even outside the screen */
+@media (hover: none) { .ib[data-tip]::after { display: none !important; } }
 td.acts { white-space: nowrap; width: 1%; }
 
 /* day, ring, bars */
@@ -665,3 +667,7 @@ table.sess tr.blk .tag { margin-left: 8px; text-transform: none; letter-spacing:
 .proposal { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 12px; border-top: 1px solid var(--rule-soft); flex-wrap: wrap; }
 .proposal ul { margin: 4px 0 0; padding-left: 18px; font-size: .86rem; color: var(--muted); }
 .proposal .actions { margin: 0; }
+/* a long model name must not push the panel out of a phone screen */
+.stack, .set-rows { grid-template-columns: minmax(0, 1fr); }
+.set-row > * { min-width: 0; }
+.set-row select.field { max-width: 100%; }
