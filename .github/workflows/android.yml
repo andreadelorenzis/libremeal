@@ -4,7 +4,7 @@
 name: android
 on:
   push:
-    branches: [feat/android]
+    branches: [main, feat/android]         # main: a tag can read only its cache
     paths: [mobile/**, server/app/**, server/web/**, .github/workflows/android.yml]
   workflow_dispatch:
   workflow_call:
@@ -23,6 +23,7 @@ jobs:
           - { abi: x86_64, target: x86_64-linux-android }
     env:
       PYDANTIC_CORE: "2.50.5"
+      MATURIN: "1.16.0"                      # 1.17 builds for the PC instead of CARGO_BUILD_TARGET, and fails
     steps:
       - id: cache
         uses: actions/cache@v4
@@ -39,7 +40,7 @@ jobs:
           distribution: temurin
           java-version: "17"
       - if: steps.cache.outputs.cache-hit != 'true'
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@1.100.1
         with:
           targets: ${{ matrix.target }}
       - name: Source
@@ -48,6 +49,8 @@ jobs:
           pip install cibuildwheel==4.3.5
           pip download "pydantic-core==$PYDANTIC_CORE" --no-binary :all: --no-deps -d sdist
           tar xf sdist/*.tar.gz
+          sed -i -E "s/maturin>=[^'\"]*/maturin==$MATURIN/" pydantic_core-$PYDANTIC_CORE/pyproject.toml
+          grep -F "maturin==$MATURIN" pydantic_core-$PYDANTIC_CORE/pyproject.toml
       - name: Build
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
