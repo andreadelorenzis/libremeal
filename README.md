@@ -16,6 +16,7 @@
 **[Website](https://libremeal.org/)** ·
 **[Install](#quick-start)** ·
 **[Self-hosting guide](docs/self-hosting.md)** ·
+**[Android app](docs/android.md)** ·
 **[Features](#features)** ·
 **[Changelog](CHANGELOG.md)** ·
 **[Roadmap](#roadmap)**
@@ -80,6 +81,13 @@ my personal health dashboard. It was the part other people asked about, so now i
 </table>
 
 ## Quick start
+
+### On an Android phone, without a server
+
+**[Download the APK](https://github.com/andreadelorenzis/libremeal/releases/latest/download/libremeal-android.apk)** and open it. Everything stays on the phone, with 278,000 foods inside and more to download.
+How to install it, update it and move your data: the **[Android guide](docs/android.md)**.
+
+### On your computer or server
 
 You need [Docker](https://docs.docker.com/get-docker/). Then one command:
 
@@ -168,10 +176,11 @@ docker run -d --name libremeal -p 8080:8000 \
 |---|---|
 | ✅ Dec 2026 | v0.1: standalone app, installers, English and Italian, import from Health Tracker |
 | ✅ Dec 2026 | v0.2: diary export to CSV, better meal analysis, no token on the home network |
+| ✅ Dec 2026 | v0.4: Android app, everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) |
 | Jan 2027 | Barcodes: type one ([#16](https://github.com/andreadelorenzis/libremeal/issues/16)), scan it with the camera ([#25](https://github.com/andreadelorenzis/libremeal/issues/25)), read it from meal photos ([#19](https://github.com/andreadelorenzis/libremeal/issues/19)) · Import from MyFitnessPal ([#26](https://github.com/andreadelorenzis/libremeal/issues/26)) · Weight log and progress charts ([#27](https://github.com/andreadelorenzis/libremeal/issues/27)) · Product images ([#21](https://github.com/andreadelorenzis/libremeal/issues/21)) · Using it away from home, with HTTPS ([#22](https://github.com/andreadelorenzis/libremeal/issues/22)) |
 | Jan–Feb 2027 | Water ([#28](https://github.com/andreadelorenzis/libremeal/issues/28)) · Sugars, saturated fat, salt and micronutrients ([#32](https://github.com/andreadelorenzis/libremeal/issues/32)) |
 | Feb–Mar 2027 | Recipes and meal prep ([#33](https://github.com/andreadelorenzis/libremeal/issues/33)) · Meal plans and shopping lists ([#34](https://github.com/andreadelorenzis/libremeal/issues/34)) · Diet preferences ([#35](https://github.com/andreadelorenzis/libremeal/issues/35)) · Several people on one server ([#36](https://github.com/andreadelorenzis/libremeal/issues/36)) |
-| Early 2027 | Android app: everything on the phone, no server ([#2](https://github.com/andreadelorenzis/libremeal/issues/2)) · Health Connect ([#3](https://github.com/andreadelorenzis/libremeal/issues/3)) · Apple Health, Garmin and Fitbit ([#37](https://github.com/andreadelorenzis/libremeal/issues/37)) |
+| Early 2027 | Health Connect ([#3](https://github.com/andreadelorenzis/libremeal/issues/3)) · Apple Health, Garmin and Fitbit ([#37](https://github.com/andreadelorenzis/libremeal/issues/37)) |
 | 2027 | More languages ([#17](https://github.com/andreadelorenzis/libremeal/issues/17)) |
 | Others | Better for US users: home-cooked foods and US units ([#20](https://github.com/andreadelorenzis/libremeal/issues/20)) · MCP server ([#23](https://github.com/andreadelorenzis/libremeal/issues/23)) · REST API docs ([#24](https://github.com/andreadelorenzis/libremeal/issues/24)) |
 

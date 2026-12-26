@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Android app · LibreMeal</title>
+  <meta name="description" content="Install LibreMeal on an Android phone, with no server: download the APK, set it up, update it and keep a copy of your data.">
+  <meta name="theme-color" content="#12171d">
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://libremeal.org/android/">
+  <meta property="og:title" content="Android app · LibreMeal">
+  <meta property="og:description" content="Install LibreMeal on an Android phone, with no server: download the APK, set it up, update it and keep a copy of your data.">
+  <meta property="og:image" content="https://libremeal.org/assets/brand/social-preview.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<!-- generated from docs/android.md by scripts/build_pages.py: edit the Markdown, not this file -->
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="logo" href="../" aria-label="LibreMeal home"><img src="../icon.svg" alt="" width="28" height="28"> <span>Libre<b>Meal</b></span></a>
+  <nav aria-label="Sections">
+    <a href="../#demo">Demo</a>
+    <a href="../#get">Install</a>
+    <a class="gh" href="https://github.com/andreadelorenzis/libremeal">GitHub</a>
+  </nav>
+</header>
+<main id="main" class="doc">
+<p class="back"><a href="../">← LibreMeal</a></p>
+<h1 id="libremeal-for-android">LibreMeal for Android</h1>
+<p>The whole app on your phone: no server, no account. Your diary and the food database are stored on the phone, and
+searching foods, scanning barcodes and logging saved meals work offline.</p>
+<p><strong><a href="https://github.com/andreadelorenzis/libremeal/releases/latest/download/libremeal-android.apk">Download the APK</a></strong>
+(about 70 MB, from the project's GitHub releases)</p>
+<nav class="toc" aria-label="Contents"><ul>
+<li><a href="#what-you-need">What you need</a></li>
+<li><a href="#install">Install</a></li>
+<li><a href="#set-it-up">Set it up</a></li>
+<li><a href="#update">Update</a></li>
+<li><a href="#keep-a-copy-of-your-data">Keep a copy of your data</a></li>
+<li><a href="#connect-it-to-your-server">Connect it to your server</a></li>
+<li><a href="#app-or-server">App or server?</a></li>
+<li><a href="#check-the-download">Check the download</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+</ul></nav>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li>A phone with <strong>Android 7 or later</strong> and a 64-bit processor (almost every phone since 2017). Tried on Android 13 and 14.</li>
+<li>About 300 MB of free space.</li>
+<li>For text, voice and photos, an AI key. <a href="https://aistudio.google.com/apikey">Gemini's</a> is free. Without a key you can
+  still search foods, scan barcodes and log your saved meals.</li>
+</ul>
+<h2 id="install">Install</h2>
+<p>LibreMeal is not on the Play Store, so Android asks you to confirm a few times.</p>
+<ol>
+<li>On the phone, open the download link above. If the browser warns that this type of file can be harmful, choose to
+   download it anyway.</li>
+<li>Open the file <code>libremeal-android.apk</code> from the notification or from the Downloads folder.</li>
+<li>The first time, Android says that your browser is not allowed to install apps. Tap <strong>Settings</strong>, turn on <strong>Allow from
+   this source</strong> and go back.</li>
+<li>Tap <strong>Install</strong>. If Play Protect doesn't know the app, it may offer to scan it, or ask you to open the details before
+   you can install.</li>
+<li>Open LibreMeal. The first start takes a few seconds more than the others.</li>
+</ol>
+<p>You can turn <strong>Allow from this source</strong> off again afterwards. The names of the buttons change a little between phones.</p>
+<p><strong>If Android says the developer is not verified</strong>: Google is introducing
+<a href="https://developer.android.com/developer-verification/guides">developer verification</a> for apps from outside the Play
+Store, country by country, and LibreMeal is not registered. On those phones the app can still be installed with
+Google's "advanced flow" for unverified developers, which includes a one-day wait the first time.</p>
+<h2 id="set-it-up">Set it up</h2>
+<ol>
+<li><strong>AI key</strong>: Settings → AI models → Gemini key. It stays on the phone. Claude (API key), or Ollama on your home
+   network, work too.</li>
+<li><strong>Food database</strong>: Settings → Food database. You can change it at any time: your meals and foods stay.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Database</th>
+<th>Foods</th>
+<th>Download</th>
+<th>On the phone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>278,000</td>
+<td>already in the app</td>
+<td>45 MB</td>
+</tr>
+<tr>
+<td>Europe</td>
+<td>2 million</td>
+<td>131 MB</td>
+<td>296 MB</td>
+</tr>
+<tr>
+<td>World</td>
+<td>3.16 million</td>
+<td>212 MB</td>
+<td>485 MB</td>
+</tr>
+</tbody>
+</table>
+<p>Keep the app open during the download. If it stops, it continues from where it was.</p>
+<h2 id="update">Update</h2>
+<p>Download the new APK from the same link and open it: Android updates the app and keeps your data. The app does not
+check for updates by itself. <a href="https://github.com/ImranR98/Obtainium">Obtainium</a> can do it: add
+<code>https://github.com/andreadelorenzis/libremeal</code> and choose <code>libremeal-android.apk</code>.</p>
+<h2 id="keep-a-copy-of-your-data">Keep a copy of your data</h2>
+<p>Your diary is only on the phone, so export it now and then: Settings → Database backups → All your data in one file →
+<strong>Export</strong>. <strong>Import</strong> reads that file on another phone, or on a <a href="../self-hosting/">LibreMeal server</a> from version 0.4.0.</p>
+<ul>
+<li>Importing <strong>replaces</strong> the data that is there. A copy of the data before the import is kept in the same page.</li>
+<li>AI keys are not in the file: enter them again on the new phone.</li>
+<li>If Android's own backup is on, the diary is part of it too.</li>
+</ul>
+<h2 id="connect-it-to-your-server">Connect it to your server</h2>
+<p>If LibreMeal already runs on your computer or server (version 0.4.0 or later), the app can use that diary instead of its
+own: Settings → Where your diary is → <strong>Connect a server</strong>.</p>
+<ul>
+<li><strong>Address</strong>: the one you open in the browser, for example <code>http://192.168.1.20:8080</code>. Outside your home network it
+  must start with <code>https://</code>, except with Tailscale (<a href="../self-hosting/#away-from-home">Away from home</a>).</li>
+<li><strong>Token</strong>: <code>APP_TOKEN</code> in the server's <code>.env</code> file. Usually not needed at home; needed from outside.</li>
+</ul>
+<p>The app remembers the servers you used, with their tokens, and lets you choose them from a menu: handy if the same
+server has one address at home and another outside.</p>
+<p>Meals, AI keys and settings are then the server's, which must be on and reachable. The live barcode scanner and voice
+notes work even without HTTPS.</p>
+<p><strong>The phone's diary is not lost.</strong> The two are never merged: the phone's is kept aside, and <strong>Use the phone</strong> in the same
+place brings it back as you left it, without the meals logged on the server. To move your meals from the phone to the
+server, export them before connecting and import the file afterwards: it <strong>replaces</strong> the server's data.</p>
+<h2 id="app-or-server">App or server?</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Android app</th>
+<th><a href="../self-hosting/">Self-hosted</a></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Needs</td>
+<td>a phone</td>
+<td>a computer that stays on, with Docker</td>
+</tr>
+<tr>
+<td>Use it from</td>
+<td>that phone</td>
+<td>every device on your network</td>
+</tr>
+<tr>
+<td>Food search</td>
+<td>by words</td>
+<td>by words and by meaning</td>
+</tr>
+<tr>
+<td>Barcodes</td>
+<td>scanner, or typed</td>
+<td>also read from meal photos</td>
+</tr>
+<tr>
+<td>Claude with a Pro/Max subscription</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Automatic daily backup, weekly report</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>The two don't synchronize: each has its own diary. The app can <a href="#connect-it-to-your-server">connect to a server</a> and use
+the server's one.</p>
+<h2 id="check-the-download">Check the download</h2>
+<p>Every release has a <code>SHA256SUMS</code> file with the checksums of the APKs. All of them are signed with the same
+certificate, which <code>apksigner verify --print-certs libremeal-android.apk</code> shows with this SHA-256:</p>
+<pre><code>79494fea3c0c93e25dc7339cbb3d976ab812df4fb6403072cb36a3b9ab0b33c7
+</code></pre>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>"App not installed"</strong>: a LibreMeal with another signature, for example a test build, is already there. Export the
+  data, uninstall it, install the new one and import.</li>
+<li><strong>"App not compatible with your phone"</strong>: the processor is 32-bit. For Chromebooks and emulators with an Intel or AMD
+  processor use <code>libremeal-android-x86_64.apk</code>, from the <a href="https://github.com/andreadelorenzis/libremeal/releases/latest">releases page</a>.</li>
+<li><strong>The camera or the microphone doesn't work</strong>: Android's Settings → Apps → LibreMeal → Permissions.</li>
+<li><strong>Anything else</strong>: <a href="https://github.com/andreadelorenzis/libremeal/issues">open an issue</a> with the phone's model, the
+  Android version and the LibreMeal version (at the bottom of Settings).</li>
+</ul>
+<p class="back"><a href="https://github.com/andreadelorenzis/libremeal/edit/main/docs/android.md">Improve this page on GitHub</a></p>
+</main>
+<footer>
+  <p><img src="../icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="https://github.com/andreadelorenzis/libremeal/blob/main/LICENSE">AGPL-3.0</a>
+    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../android/">Android app</a> · <a href="../privacy/">Privacy</a></p>
+</footer>
+</body>
+</html>

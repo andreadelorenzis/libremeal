@@ -86,6 +86,8 @@ docker compose up -d
 <ul>
 <li><strong>On your home Wi-Fi</strong>: open <code>http://&lt;your computer's IP&gt;:8080</code> on the phone (find the IP in your network
   settings, e.g. <code>192.168.1.20</code>). In the browser menu choose <strong>Add to Home screen</strong>: LibreMeal then opens like an app.</li>
+<li><strong>On Android</strong>, the <a href="../android/#connect-it-to-your-server">LibreMeal app</a> can connect to your server: the live barcode
+  scanner and voice notes work there even without HTTPS.</li>
 <li><strong>Away from home</strong>: three ways, from the simplest, in <a href="#away-from-home">Away from home</a>.</li>
 <li><strong>Scanning barcodes</strong>: browsers allow the live camera only over HTTPS (or on <code>localhost</code>). On the plain <code>http://</code>
   address of your home network, the scan button takes a photo of the barcode instead.</li>
@@ -312,7 +314,7 @@ docker compose down -v      # stops LibreMeal and deletes the food database volu
 </main>
 <footer>
   <p><img src="../icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="https://github.com/andreadelorenzis/libremeal/blob/main/LICENSE">AGPL-3.0</a>
-    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../privacy/">Privacy</a></p>
+    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../android/">Android app</a> · <a href="../privacy/">Privacy</a></p>
 </footer>
 </body>
 </html>

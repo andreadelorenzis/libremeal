@@ -47,8 +47,8 @@
         <a class="btn primary" href="#get">Install in one command</a>
         <a class="btn" href="#demo">Try the demo</a>
       </div>
-      <p class="hero-soon"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
-        <span>Not into servers? <b>The Android app is coming</b>: everything on your phone, works offline. <a href="#app">Follow the progress</a></span></p>
+      <p class="hero-app"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        <span>Not into servers? <b>There is an Android app</b>: everything on your phone, no server. <a href="#app">Get the app</a></span></p>
     </div>
 
     <div class="demo" aria-label="Animated demo: a sentence becomes two meals with calories and macros">
@@ -188,7 +188,7 @@
 
   <section class="get" id="get">
     <h2>Two ways to run it</h2>
-    <p class="sub">Same app, same diary. Self-hosted today, on your phone soon.</p>
+    <p class="sub">The same app, on your own server or all on your phone.</p>
     <div class="get-grid">
       <article class="opt main" id="install">
         <header><span class="opt-ico" aria-hidden="true">🖥️</span><div><h3>Self-hosted</h3><span class="badge on">Available now</span></div></header>
@@ -214,18 +214,17 @@
           Gemini key, picks a free port and prints the address. Run it again to update.</p>
         <a class="btn primary" href="self-hosting/">Read the self-hosting guide</a>
       </article>
-      <article class="opt soon" id="app">
-        <div class="strip">Coming next</div>
-        <div class="soon-body">
-          <header><span class="opt-ico dim" aria-hidden="true">📱</span><div><h3>Android app</h3><span class="badge">Not available yet</span></div></header>
-          <p>Everything on your phone: no server, no account, works offline. Your AI key stays on the device.</p>
-          <ul class="plans">
-            <li>A basic food database inside the app, bigger ones (Europe ~400 MB, all 3.16 million foods 1.9 GB) to download.</li>
-            <li>Export and import your diary any time.</li>
-            <li>Health Connect, so other apps can read your nutrition.</li>
-          </ul>
-          <a class="btn" href="https://github.com/andreadelorenzis/libremeal/issues/2">Follow the progress</a>
-        </div>
+      <article class="opt" id="app">
+        <header><span class="opt-ico" aria-hidden="true">📱</span><div><h3>Android app</h3><span class="badge on">Available now</span></div></header>
+        <p>Everything on your phone: no server, no account. Your diary and your AI key stay on the device.</p>
+        <ul class="ticks">
+          <li><b>278,000 foods inside</b>, searched offline. Europe (131 MB) or all 3.16 million (212 MB) to download when you want.</li>
+          <li>Barcode scanner, voice notes and meal photos.</li>
+          <li>Export and import your diary any time.</li>
+        </ul>
+        <a class="btn primary" href="https://github.com/andreadelorenzis/libremeal/releases/latest/download/libremeal-android.apk">Download the APK</a>
+        <p class="note">About 70 MB, for Android 7 or later. It is not on the Play Store, so Android asks you to confirm:
+          <a href="android/">how to install it</a>.</p>
       </article>
     </div>
   </section>
@@ -265,7 +264,7 @@
 
 <footer>
   <p><img src="icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="https://github.com/andreadelorenzis/libremeal/blob/main/LICENSE">AGPL-3.0</a>
-    · <a href="self-hosting/">Self-hosting guide</a> · <a href="privacy/">Privacy</a>
+    · <a href="self-hosting/">Self-hosting guide</a> · <a href="android/">Android app</a> · <a href="privacy/">Privacy</a>
     · Food data © Open Food Facts contributors (<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>) and USDA FoodData Central (public domain)</p>
 </footer>
 <script src="app.js" defer></script>

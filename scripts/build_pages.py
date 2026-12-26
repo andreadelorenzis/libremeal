@@ -20,6 +20,9 @@ PAGES = {
     "self-hosting.md": ("self-hosting", "Self-hosting guide",
                         "Install LibreMeal with Docker on Linux, macOS, Windows or a Raspberry Pi: update, backups, "
                         "configuration and troubleshooting."),
+    "android.md": ("android", "Android app",
+                   "Install LibreMeal on an Android phone, with no server: download the APK, set it up, update it and "
+                   "keep a copy of your data."),
     "privacy.md": ("privacy", "Privacy", "What LibreMeal and its website collect: nothing. What goes to the AI provider you choose."),
     "api.md": ("api", "API", "LibreMeal's REST API and MCP server: authentication, stable endpoints and examples."),
 }
@@ -57,7 +60,7 @@ TEMPLATE = """<!doctype html>
 </main>
 <footer>
   <p><img src="../icon.svg" alt="" width="18" height="18"> Libre<b class="mk">Meal</b> · <a href="{repo}/blob/main/LICENSE">AGPL-3.0</a>
-    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../privacy/">Privacy</a></p>
+    · <a href="../self-hosting/">Self-hosting guide</a> · <a href="../android/">Android app</a> · <a href="../privacy/">Privacy</a></p>
 </footer>
 </body>
 </html>
