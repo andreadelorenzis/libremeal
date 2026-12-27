@@ -6,6 +6,7 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 - **Salt, sugars, saturated fat, vitamins and minerals**: Insights → Nutrients shows them by day, week and month against the daily reference, with the foods that give the most. Salt is also in the Log, every day. The values are the declared ones (labels from Open Food Facts, USDA tables for plain foods), and each total says how many foods have them. Meals already logged are filled in (#32).
 - What the label does not declare is estimated by the AI in every meal analysis, as already happens for the calories of foods not in the database, and by assistants through MCP. Estimates are kept apart and shown in another color after the declared values, which they never replace. Foods logged by hand or by barcode, without the AI, have only declared values.
+- The analysis no longer drops a food that the database does not have: it estimates its values and marks them as estimated.
 - The food panel has a ✕ that stays in view, and leaves room above to close it with a tap.
 - A food's sheet shows its nutrients, and you can type the ones on the label; "+ Kitchen salt" logs the salt added while cooking.
 - The nutrients come from a small separate download: the food database is not downloaded again.

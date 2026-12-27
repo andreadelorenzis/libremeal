@@ -28,11 +28,12 @@ MAX_STEPS = 5
 
 
 class FoodLog(BaseModel):
-    ref_id: str = Field(description="The exact 'id' of the chosen search result (barcode, FDC id or 'catalog:<n>').")
-    source: str = Field(description="The 'source' of the chosen result: 'catalog' or 'db'.")
+    ref_id: str = Field(description="The exact 'id' of the chosen search result (barcode, FDC id or 'catalog:<n>'); "
+                                    "empty if no result is that food.")
+    source: str = Field(description="The 'source' of the chosen result: 'catalog' or 'db'; 'ai' if you estimated the values.")
     kind: str = Field(description="'supplement' for supplements (creatine, vitamins, capsules...), 'water' for plain "
                                   "water, otherwise 'food'.")
-    name: str = Field(description="The exact name from the search result.")
+    name: str = Field(description="The exact name from the search result, or the user's if there is none.")
     brand: str = Field(description="The exact brand from the search result (empty string if none).")
     amount: float = Field(description="The quantity in `unit` (e.g. 6 for '6g', 1 for '1 banana', 30 for '2 cucchiai' -> 30 g, "
                                       "2 for '2 capsule').")
@@ -97,7 +98,12 @@ SYSTEM_INSTRUCTION = (
     "'1.5 l' = 1500), name 'Water' in the user's language, ref_id and brand empty, source 'water', food_group '', "
     "all values 0. Flavoured drinks, tea, coffee and juices are foods as usual.\n"
     "8. MATH: Calculate `final_x = (base_x_100g * amount_g) / 100` for calories, protein, carbs, fat and fiber. "
-    "Missing base values count as 0."
+    "Missing base values count as 0.\n"
+    "9. NOT FOUND: every food of the text MUST be in the output. When none of the results is that food (e.g. steamed "
+    "spelt or fish fingers for 'steamed cod'), do NOT leave it out and do NOT take a different food: output it with "
+    "source 'ai', ref_id and brand empty, `name` as the user calls it, and your own typical values per 100 g from food "
+    "composition tables. This is only for foods without a match: a result that is the same food under any brand, singular "
+    "or plural, is a match and you must use it (e.g. 'Mela · Carrefour' for '2 mele')."
 )
 
 
@@ -112,8 +118,9 @@ SEARCH_TOOL = ToolSpec(
         "barcode": {"type": "string", "description": "Only when the text gives the food's code in square brackets: "
                                                      "that code, digits only (e.g. '5201054016305')."}}})
 
-FINALIZE = ("Stop searching. Using ONLY the database items already retrieved in this conversation, "
-            "output the final MealLog JSON now.")
+FINALIZE = ("Stop searching and output the final MealLog JSON now, with EVERY food of the text. For each one look again at "
+            "the results already retrieved in this conversation: if one is that food, under any brand, singular or plural, "
+            "use it with its id. Estimate the values yourself (rule 9) only for the foods that no result matches.")
 SEARCH_FIRST = ("Do not answer in words and do not ask questions. Call search_food_db for every food in the text now; "
                 "for unclear words, use the most likely reading.")
 

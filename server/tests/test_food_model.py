@@ -73,6 +73,18 @@ def test_text_without_json_forces_the_final_answer_without_tools(fake):
     assert p.calls[2]["tools"] == [] and p.calls[2]["schema"] and p.calls[2]["messages"][-1].text == llm.FINALIZE
 
 
+def test_a_food_not_in_the_database_is_kept_as_an_estimate(fake):
+    fake(Turn(tool_calls=[ToolCall(id="c1", name="search_food_db", args={"food_name": "merluzzo al vapore"})]),
+         Turn(text="Fatto."),
+         Turn(text=json.dumps({"foods": [logged(), logged(ref_id="", source="ai", name="Merluzzo al vapore", brand="",
+                                                          base_calories_100g=90)]})), schema_with_tools=False)
+    foods = llm.analyze_meal("una banana e merluzzo al vapore", lambda *a, **k: None)
+    assert [(f["name"], f["source"]) for f in foods] == [("Banana", "db"), ("Merluzzo al vapore", "ai")]
+    assert foods[1]["ref_id"] is None and foods[1]["base_calories_100g"] == 90
+    # the last request must not forbid the foods that no result matches
+    assert "EVERY food" in llm.FINALIZE and "ONLY" not in llm.FINALIZE and "NOT FOUND" in llm.SYSTEM_INSTRUCTION
+
+
 def test_answer_in_words_before_searching_gets_one_reminder(fake):
     # e.g. Claude Code asking what an unclear word means instead of searching
     p = fake(Turn(text="What do you mean by “farro feta dopo”?"),
