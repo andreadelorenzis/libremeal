@@ -3,7 +3,6 @@
 `analyze_meal` receives a callback `emit(icon, text, level)` called at every step of the engine:
 the web app streams it, and every step is also printed in the container logs.
 """
-import json
 import time
 from typing import Callable
 
@@ -14,7 +13,7 @@ from ..agent import waiting
 from ..agent.types import Msg, ToolSpec
 from ..db import get_engine
 from ..i18n import tr
-from . import model
+from . import estimates, model
 from .catalog import search_catalog
 from .lookup import remember
 from .search import food_by_barcode, search_foods
@@ -262,74 +261,14 @@ def _analyze_meal(text: str, emit: Emit) -> list[dict]:
     guessed = [f["name"] for f in foods if f.get("source") == "ai"]
     if guessed:
         emit("✳️", tr(f"Not in the database, values estimated by the model: {', '.join(guessed)}", f"Non trovati nel DB, valori stimati dal modello: {', '.join(guessed)}"), "warn")
-    _fill_fiber(foods_only)
+    # one more call for what labels and tables do not say: fiber, salt, vitamins and minerals
+    if estimates.fill(foods_only):
+        emit("🧂", tr("Missing vitamins, minerals and salt estimated by the model", "Vitamine, minerali e sale mancanti stimati dal modello"))
     for f in foods_only:
         normalize_unit(f)
         f["food_group"] = normalize_group(f.get("food_group"), f.get("kind") or "food")
     emit("🧮", tr(f"Computed the values of {len(foods)} items", f"Calcolati i valori di {len(foods)} voci"))
     return foods
-
-
-# ---------- missing fiber ----------
-# In the DB fiber is often missing (in the EU it is optional on labels) and the data load stored it as 0:
-# «unknown» and «zero» cannot be told apart. For DB items with 0 fiber the model estimates a typical value,
-# without searching. Fiber only: the other DB values are reliable and are not touched. Silent for the user,
-# only in the container logs.
-
-class _Fiber(BaseModel):
-    i: int
-    fiber_100g: float = Field(description="Typical dietary fiber in g per 100 g; 0 if the food has none")
-
-
-class _FiberList(BaseModel):
-    items: list[_Fiber]
-
-
-_FIBER_PROMPT = """For each food, give its typical dietary fiber content in grams per 100 g, as eaten, from standard
-food composition tables. Use the name, brand and the macros per 100 g to understand exactly what the food is.
-Foods without fiber (meat, fish, eggs, milk, yogurt, cheese, oils, butter, sugar, plain drinks) get 0.
-If you are unsure what the food is, answer 0.
-
-Foods (JSON):
-{foods}"""
-
-
-def _estimate_fiber(items: list[dict]) -> dict[int, float]:
-    """{index: fiber per 100 g} estimated by the model, without tools."""
-    out = model.ask_json(_FIBER_PROMPT.format(foods=json.dumps(items, ensure_ascii=False)), _FiberList)
-    return {x["i"]: x["fiber_100g"] for x in out.get("items", []) if isinstance(x, dict) and "i" in x}
-
-
-def _fill_fiber(foods: list[dict]) -> int:
-    """Estimates the fiber of DB items that have it at 0. Returns how many items it corrected."""
-    todo = [(n, f) for n, f in enumerate(foods)
-            if f.get("source") == "db" and f.get("kind") != "supplement"
-            and not f.get("base_fiber_100g") and (f.get("amount_g") or 0) > 0]
-    if not todo:
-        return 0
-    items = [{"i": n, "name": f.get("name"), "brand": f.get("brand") or "",
-              **{f"{m}_100g": f.get(f"base_{m}_100g") or 0 for m in ("calories", "protein", "carbs", "fat")}}
-             for n, f in todo]
-    try:
-        est = _estimate_fiber(items)
-    except Exception as e:
-        print(f"[food] fiber estimate failed: {e}", flush=True)
-        return 0
-    fixed = 0
-    for n, f in todo:
-        v = est.get(n)
-        if not isinstance(v, (int, float)) or v <= 0:
-            continue
-        # physical cap: protein + carbs + fat + fiber do not exceed 100 g, and never above 50 g
-        room = 100 - sum(f.get(f"base_{m}_100g") or 0 for m in ("protein", "carbs", "fat"))
-        v = round(min(float(v), 50.0, max(room, 0.0)), 1)
-        if v <= 0:
-            continue
-        f["base_fiber_100g"] = v
-        f["final_fiber"] = round(v * f["amount_g"] / 100, 2)
-        fixed += 1
-        print(f"[food] fiber estimated for '{f.get('name')}': {v} g/100 g", flush=True)
-    return fixed
 
 
 MACROS = ("calories", "protein", "carbs", "fat", "fiber")

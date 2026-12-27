@@ -84,7 +84,7 @@ def test_averages_limits_and_sources(client, ndb):
     assert d["from"] == "2026-11-30" and d["to"] == "2026-12-06"
     assert salt["average"] == pytest.approx(8.75 / 2, abs=0.01) and salt["days_over"] == 1
     assert salt["days"][:4] == [None, None, 7.5, 1.25]
-    assert salt["sources"][0] == {"name": "Pane", "amount": 8.75}
+    assert salt["sources"][0] == {"name": "Pane", "amount": 8.75, "estimated": 0}
     assert rows["vitamin_c"]["days_over"] is None
     assert week(client, period="day")[1]["salt"]["total"] == 7.5
     assert len(week(client, period="month")[1]["salt"]["days"]) == 31

@@ -18,7 +18,8 @@ from sqlmodel import Session
 from . import config, food, goals, water, weight
 from .errors import ServiceError
 from .food import day as meal_day
-from .food import saved, service
+from .food import estimates, saved, service
+from .food.estimates import UNITS
 from .i18n import tr
 from .timeutil import local
 
@@ -206,10 +207,28 @@ class NutrientsIn(BaseModel):
 @read(NutrientsIn)
 def nutrient_totals(session: Session, a: NutrientsIn):
     """Salt, sugars, saturated fat, vitamins and minerals of a day, week or month, with the daily reference (limit=true:
-    not to be exceeded) and the foods that give the most. Only values declared on labels or in USDA tables: `known` of
-    `foods` logged foods have the value, so with some missing the total is a minimum. Never fill the gaps by guessing."""
+    not to be exceeded) and the foods that give the most. `total` is only what labels and USDA tables declare (`known` of
+    `foods` logged foods); `estimated` is what an AI estimated for the others (`guessed` foods): always tell the user
+    which part is an estimate. `to_estimate` foods have neither: see foods_to_estimate."""
     from .food import stats
     return stats.nutrient_totals(session, a.period, a.day)
+
+
+class EstimableIn(RangeIn):
+    limit: int = Field(40, ge=1, le=100)
+
+
+@read(EstimableIn)
+def foods_to_estimate(session: Session, a: EstimableIn):
+    """Logged foods (default: the last 31 days) that do not declare some nutrients and have no estimate yet, with their
+    values per 100 g and the `missing` ones. Estimate those from food composition tables and send them with
+    save_nutrient_estimates. `units` has the unit of each nutrient."""
+    from .food import nutrients
+    end = a.end or _today()
+    rows = estimates.todo(session, a.start or end - timedelta(days=30), end)
+    return {"units": {k: n.unit for k, n in nutrients.NUTRIENTS.items()}, "total": len(rows),
+            "foods": [{"key": estimates.key_of(i), **estimates.describe(i), "missing": estimates.missing_keys(i)}
+                      for i in rows[:a.limit]]}
 
 
 class WeeksIn(BaseModel):
@@ -286,7 +305,7 @@ def _apply_meals(session: Session, frozen: dict) -> dict:
 
 
 _ITEM_FIELDS = ("kind", "source", "ref_id", "name", "brand", "amount", "unit", "amount_g", "estimated_amount",
-                "food_group", *(f"base_{m}_100g" for m in service.MACROS), "base_nutrients")
+                "food_group", *(f"base_{m}_100g" for m in service.MACROS), "base_nutrients", "est_nutrients")
 
 
 @write(MealTextIn, _apply_meals)
@@ -314,12 +333,18 @@ def log_meal_text(session: Session, a: MealTextIn):
     return Preview(title, details, {"meals": frozen})
 
 
+_ESTIMATES = ("Your estimate, per 100 g, of the nutrients that the search result does not have in `nutrients`, from food "
+              "composition tables: give them all, 0 when the food has none. They are shown apart from the declared values. "
+              f"Units: {UNITS}; salt is sodium x 2.5")
+
+
 class FoodRef(BaseModel):
     ref_id: str = Field(description="The id of a search_food result: a barcode or FDC id, or 'catalog:<n>'")
     grams: float | None = Field(None, gt=0, le=5000, description="Grams (ml for drinks). For catalog items you can give "
                                                                  "`amount` in their unit instead")
     amount: float | None = Field(None, gt=0, le=100000, description="Catalog items: amount in their unit (e.g. 2 "
                                                                     "capsules); default the fixed dose")
+    estimated_nutrients: dict[str, float] | None = Field(None, description=_ESTIMATES)
 
 
 class LogFoodsIn(Where):
@@ -327,6 +352,13 @@ class LogFoodsIn(Where):
 
 
 def _resolve(session: Session, ref: FoodRef) -> dict:
+    item = _food_item(session, ref)
+    if ref.estimated_nutrients and item["kind"] == "food":
+        item["est_nutrients"] = estimates.clean(ref.estimated_nutrients, item["base_carbs_100g"], item["base_fat_100g"]) or None
+    return item
+
+
+def _food_item(session: Session, ref: FoodRef) -> dict:
     if ref.ref_id.startswith("catalog:"):
         c = service.get_catalog_item(session, int(ref.ref_id.split(":", 1)[1]))
         if ref.grams and (c.default_unit or "g") in ("g", "ml"):
@@ -352,7 +384,7 @@ def _apply_foods(session: Session, frozen: dict) -> dict:
 @write(LogFoodsIn, _apply_foods)
 def log_foods(session: Session, a: LogFoodsIn):
     """Propose to log foods found with search_food, by id and grams, in a meal. No AI analysis: values come from
-    the database or from My foods."""
+    the database or from My foods, so estimate the nutrients they do not have (estimated_nutrients)."""
     items = [_resolve(session, r) for r in a.items]
     where = a.apply_in()
     w = _where_line(where.meal_type, where.day, where.time)
@@ -531,9 +563,35 @@ def log_weight(session: Session, a: LogWeightIn):
     return Preview(tr(f"Weight {a.kg:g} kg on {d:%d/%m/%Y}", f"Peso {a.kg:g} kg il {d:%d/%m/%Y}"), [], {"kg": a.kg, "day": d.isoformat()})
 
 
-def check(e: Exception) -> str:
-    """Text of a service error for the client."""
-    return getattr(e, "detail", None) or str(e)
+class FoodEstimate(BaseModel):
+    key: str = Field(max_length=400, description="The key given by foods_to_estimate")
+    values: dict[str, float] = Field(description="Per 100 g, in the units of foods_to_estimate; 0 when the food has none")
 
 
-__all__ = ["TOOLS", "Tool", "ToolError", "Preview", "ServiceError", "check", "local"]
+class EstimatesIn(BaseModel):
+    foods: list[FoodEstimate] = Field(min_length=1, max_length=100)
+
+
+def _apply_estimates(session: Session, frozen: dict) -> dict:
+    estimates.store(session, {f["key"]: f["values"] for f in frozen["foods"]})
+    return {"foods": len(frozen["foods"])}
+
+
+@write(EstimatesIn, _apply_estimates)
+def save_nutrient_estimates(session: Session, a: EstimatesIn):
+    """For meals ALREADY logged: propose your estimates of the nutrients that their foods do not declare (keys from
+    foods_to_estimate). The app shows them in another color, after the declared values, which are never replaced.
+    Use typical values from food composition tables; salt is sodium x 2.5. Give every missing nutrient of a food,
+    all the foods in one call."""
+    foods = {estimates.key_of(i): i for i in estimates.todo(session)}
+    out, lines = [], []
+    for f in a.foods:
+        i = foods.get(f.key)
+        if i is None:
+            raise ToolError(f"'{f.key}' is not a food to estimate: take keys from foods_to_estimate")
+        values = estimates.clean(f.values, i.base_carbs_100g, i.base_fat_100g)
+        if not values:
+            raise ToolError(f"No valid value for '{f.key}'")
+        out.append({"key": f.key, "values": values})
+        lines.append(tr(f"{i.name}: {len(values)} values", f"{i.name}: {len(values)} valori"))
+    return Preview(tr(f"Estimated nutrients of {len(out)} foods", f"Nutrienti stimati di {len(out)} alimenti"), lines, {"foods": out})

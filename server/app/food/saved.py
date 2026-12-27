@@ -18,11 +18,11 @@ from ..errors import NotFound, ServiceError
 from ..models import CatalogItem, Meal, MealItem, SavedMeal, SavedMealItem, utcnow
 from ..timeutil import iso, local
 from . import day as meal_day
-from . import service
+from . import nutrients, service
 from .service import MACROS, MealIn, MealItemIn
 
 _ITEM_FIELDS = ("kind", "source", "ref_id", "name", "brand", "amount", "unit", "amount_g", "estimated_amount", "food_group",
-                *(f"base_{m}_100g" for m in MACROS), "base_nutrients")
+                *(f"base_{m}_100g" for m in MACROS), "base_nutrients", "est_nutrients")
 
 
 class SavedMealIn(BaseModel):
@@ -236,7 +236,7 @@ def catalog_item_entry(c: CatalogItem, amount: float | None = None) -> dict:
     return {"kind": c.kind, "source": "catalog", "ref_id": f"catalog:{c.id}", "name": c.name, "brand": None,
             "amount": amount, "unit": unit, "amount_g": round(grams, 4), "estimated_amount": False,
             "food_group": "integratore" if c.kind == "supplement" else c.food_group,
-            **{f"base_{m}_100g": getattr(c, f"{m}_100g") or 0 for m in MACROS}}
+            "est_nutrients": c.est_nutrients, **{f"base_{m}_100g": getattr(c, f"{m}_100g") or 0 for m in MACROS}}
 
 
 def apply_catalog(session: Session, catalog_id: int, where: ApplyIn) -> dict:
@@ -252,7 +252,7 @@ def log_kitchen_salt(session: Session, where: ApplyIn) -> dict:
         raise ServiceError(tr("At most 100 g of salt", "Al massimo 100 g di sale"))
     name = tr("Kitchen salt", "Sale da cucina")
     return _log(session, [{"kind": "food", "source": "manual", "name": name, "amount": g, "unit": "g", "amount_g": g,
-                           "food_group": "altro", "base_nutrients": {"salt": 100}}], where, "")
+                           "food_group": "altro", "base_nutrients": {**{k: 0 for k in nutrients.NUTRIENTS}, "salt": 100}}], where, "")
 
 
 def log_item(session: Session, item_id: int, where: ApplyIn) -> dict:
@@ -276,7 +276,7 @@ def item_to_catalog(session: Session, item_id: int, name: str | None = None) -> 
     return service.add_catalog_item(session, service.CatalogIn(
         name=(name or "").strip() or it.name, kind=it.kind, default_unit=unit, default_amount=it.amount or 0,
         food_group=it.food_group, notes=notes, ref_id=it.ref_id if it.source == "db" else None, brand=it.brand or None,
-        nutrients_100g=it.base_nutrients or None,
+        nutrients_100g=it.base_nutrients or None, est_nutrients=it.est_nutrients or None,
         **{f"{m}_100g": getattr(it, f"base_{m}_100g") or 0 for m in MACROS}))
 
 

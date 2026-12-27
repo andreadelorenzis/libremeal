@@ -109,17 +109,19 @@ def summary(session: Session, period: str = "week") -> dict:
 
 
 def nutrient_totals(session: Session, period: str = "week", day: date | None = None, top_n: int = 5) -> dict:
-    """Declared nutrients of a day, week or month. `known` of `foods` logged foods have the value: with some missing the
-    total is a minimum. Averages over logged days; `days` has each day (None = nothing logged) and `sources` the foods
-    that give the most. Supplements count only when they have declared values."""
+    """Nutrients of a day, week or month: `total` and `average` are only what is declared, `estimated` and
+    `estimated_average` what an AI estimated for the foods that do not declare it. `known` of `foods` logged foods have
+    the declared value, `guessed` the estimate; with some having neither, the sum is a minimum. Averages over logged
+    days; `days` and `estimated_days` have each day (None = nothing logged), `sources` the foods that give the most."""
+    from . import estimates
     day = min(day or today(), today())
     start = day if period == "day" else _period_start(day, period)
     end = start if period == "day" else _next(start, period) - timedelta(days=1)
     meals, by_meal = load_meals(session, start, end)
-    logged, foods = set(), 0
-    total, known = defaultdict(float), Counter()
-    per_day: dict[str, dict] = {k: defaultdict(float) for k in nutrients.NUTRIENTS}
-    sources: dict[str, dict] = {k: defaultdict(float) for k in nutrients.NUTRIENTS}
+    logged, foods, incomplete = set(), 0, set()
+    counts = {"known": Counter(), "guessed": Counter()}
+    per_day = {g: {k: defaultdict(float) for k in nutrients.NUTRIENTS} for g in counts}
+    sources: dict[str, dict] = {k: defaultdict(lambda: [0.0, 0.0]) for k in nutrients.NUTRIENTS}
     names: dict[str, str] = {}
     for meal in meals:
         d = local(meal.eaten_at).date()
@@ -127,32 +129,38 @@ def nutrient_totals(session: Session, period: str = "week", day: date | None = N
         for i in by_meal[meal.id]:
             is_food = i.kind == "food"
             foods += is_food
+            if is_food and estimates.missing_keys(i):
+                incomplete.add(estimates.key_of(i))
             name = i.name.strip()
             names.setdefault(name.casefold(), name)
-            for k, v in (i.base_nutrients or {}).items():
-                if k not in nutrients.NUTRIENTS:
-                    continue
-                q = v * (i.amount_g or 0) / 100
-                known[k] += is_food
-                total[k] += q
-                per_day[k][d] += q
-                sources[k][name.casefold()] += q
+            for n, (group, values) in enumerate((("known", i.base_nutrients or {}), ("guessed", estimates.of_item(i)))):
+                for k, v in values.items():
+                    if k not in nutrients.NUTRIENTS:
+                        continue
+                    q = v * (i.amount_g or 0) / 100
+                    counts[group][k] += is_food
+                    per_day[group][k][d] += q
+                    sources[k][name.casefold()][n] += q
     n = len(logged)
+    span = [start + timedelta(days=x) for x in range((end - start).days + 1)]
     rows = []
     for k, info in nutrients.NUTRIENTS.items():
-        best = sorted(((q, s) for s, q in sources[k].items() if q > 0), reverse=True)
+        real, est = per_day["known"][k], per_day["guessed"][k]
+        total, guess = sum(real.values()), sum(est.values())
+        best = sorted(((sum(q), q, s) for s, q in sources[k].items() if sum(q) > 0), reverse=True)
         rest = best[top_n:]
         rows.append({"key": k, "unit": info.unit, "reference": info.reference, "limit": info.limit,
-                     "label": k in nutrients.LABEL, "known": known[k],
-                     "total": round(total[k], 2) if known[k] or total[k] else None,
-                     "average": round(total[k] / n, 2) if n and (known[k] or total[k]) else None,
-                     "days_over": sum(q > info.reference for q in per_day[k].values()) if info.limit else None,
-                     "days": [round(per_day[k][d], 2) if d in logged else None
-                              for d in (start + timedelta(days=x) for x in range((end - start).days + 1))],
-                     "sources": [{"name": names[s], "amount": round(q, 2)} for q, s in best[:top_n]],
-                     "others": {"foods": len(rest), "amount": round(sum(q for q, _ in rest), 2)} if rest else None})
+                     "label": k in nutrients.LABEL, "known": counts["known"][k], "guessed": counts["guessed"][k],
+                     "total": round(total, 2) if real else None, "average": round(total / n, 2) if real else None,
+                     "estimated": round(guess, 2) if est else None, "estimated_average": round(guess / n, 2) if est else None,
+                     "days_over": sum(real.get(d, 0) + est.get(d, 0) > info.reference for d in logged) if info.limit else None,
+                     "days": [round(real.get(d, 0), 2) if d in logged else None for d in span],
+                     "estimated_days": [round(est.get(d, 0), 2) if d in logged else None for d in span],
+                     "sources": [{"name": names[s], "amount": round(q[0], 2), "estimated": round(q[1], 2)} for _, q, s in best[:top_n]],
+                     "others": {"foods": len(rest), "amount": round(sum(q[0] for _, q, _s in rest), 2),
+                                "estimated": round(sum(q[1] for _, q, _s in rest), 2)} if rest else None})
     return {"period": period, "from": start.isoformat(), "to": end.isoformat(), "logged_days": n, "foods": foods,
-            "ready": nutrients.ready(), "rows": rows}
+            "to_estimate": len(incomplete), "ready": nutrients.ready(), "rows": rows}
 
 
 def top(session: Session, days: int = 90, by: str = "food", limit: int = 15) -> dict:

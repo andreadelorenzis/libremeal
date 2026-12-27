@@ -285,13 +285,21 @@ export function Ring({ value, max, size = 120, stroke = 10, label, sub, color = 
     <text class="num" x=${size / 2} y=${size / 2 + 2} text-anchor="middle">${label}</text>
     ${sub && html`<text class="of" x=${size / 2} y=${size / 2 + 18} text-anchor="middle">${sub}</text>`}</svg>`;
 }
-export const Meter = ({ label, value, max, text, color = "var(--accent)", cols }) => html`<div class="meter" style=${cols ? `grid-template-columns:${cols}` : ""}>
-  <span class="lab">${label}</span><span class="track"><span style="width:${max ? Math.max(0, Math.min(100, ((value || 0) / max) * 100)) : 0}%;background:${color}"></span></span>
+// filled bar; `extra` goes after `value` in another color (AI estimates after declared values). With `over`, beyond max the
+// bar shows the whole amount and a notch marks max, so both parts stay visible
+export function Track({ value, extra = 0, max, color = "var(--accent)", over = false }) {
+  const all = (value || 0) + (extra || 0), notch = over && max && all > max * 1.01 ? (max / all) * 100 : null;
+  if (notch) max = all;
+  const w = max ? Math.max(0, Math.min(100, ((value || 0) / max) * 100)) : 0, x = max ? Math.max(0, Math.min(100 - w, ((extra || 0) / max) * 100)) : 0;
+  return html`<span class="track ${x ? "two" : ""} ${notch ? "notch" : ""}" style=${notch ? `--notch:${notch}%` : ""}><span style="width:${w}%;background:${color}"></span>${x > 0 && html`<span class="est" style="width:${x}%"></span>`}</span>`;
+}
+export const Meter = ({ label, value, extra, max, over, text, color = "var(--accent)", cols }) => html`<div class="meter" style=${cols ? `grid-template-columns:${cols}` : ""}>
+  <span class="lab">${label}</span><${Track} value=${value} extra=${extra} max=${max} over=${over} color=${color} />
   <span class="v">${text}</span></div>`;
 
 // tooltip box inside an SVG chart: lines of text, kept inside the edges
 export function SvgTip({ x, y, lines, W }) {
-  const w = Math.max(...lines.map((l) => l.length)) * 6.2 + 16, h = lines.length * 14 + 8;
+  const w = Math.max(...lines.map((l) => l.length)) * 6.8 + 16, h = lines.length * 14 + 8;
   const tx = Math.min(W - w - 2, Math.max(2, x - w / 2)), ty = Math.max(2, y - h - 8);
   return html`<g class="svgtip" transform="translate(${tx},${ty})" pointer-events="none"><rect width=${w} height=${h} rx="4" fill="var(--ink)" />
     ${lines.map((l, i) => html`<text x="8" y=${15 + i * 14} class=${i === 0 ? "tip tip-h" : "tip"}>${l}</text>`)}</g>`;
@@ -352,7 +360,7 @@ export function Bars({ labels, series, height = 200, goal, fmt = n0, unit = "", 
     ${labels.map((l, i) => { let acc = 0; return html`<g class=${onPick ? "hit" : ""} onClick=${onPick ? () => onPick(i) : null} onMouseEnter=${() => setHov(i)} onMouseLeave=${() => setHov((h) => (h === i ? null : h))}>
       <rect x=${left + i * bw} y="0" width=${bw} height=${base} fill=${hov === i ? "color-mix(in srgb, var(--ink) 6%, transparent)" : "transparent"} />
       ${series.map((se, si) => { const v = se.values[i] || 0; const y1 = y(acc + v), hh = y(acc) - y1; acc += v;
-        const fill = colors ? colors[i] : highlightLast && series.length === 1 ? (i === labels.length - 1 ? se.color : `color-mix(in srgb, ${se.color} 50%, var(--rule))`) : se.color;
+        const fill = colors && si === 0 ? colors[i] : highlightLast && series.length === 1 ? (i === labels.length - 1 ? se.color : `color-mix(in srgb, ${se.color} 50%, var(--rule))`) : se.color;
         return hh > 0 && html`<rect x=${left + i * bw + bw * 0.18} y=${y1} width=${bw * 0.64} height=${hh} rx=${si === series.length - 1 ? 3 : 0} fill=${fill} />`; })}
       ${i % every === 0 && html`<text x=${left + (i === 0 && bw < 40 ? 0 : i * bw + bw / 2)} y=${H - 4} text-anchor=${i === 0 && bw < 40 ? "start" : "middle"}>${l}</text>`}</g>`; })}
     ${hov != null && html`<${SvgTip} x=${left + hov * bw + bw / 2} y=${y(totals[hov])} W=${W} lines=${[labels[hov] || "", ...(series.length === 1 ? [`${fmt(series[0].values[hov] || 0)}${unit}`]
@@ -393,8 +401,8 @@ export function Line({ series, height = 180, xFmt = n0, yFmt = n0, unit = "", re
         <text x="65" y="12.5" text-anchor="middle" class="tip">${xFmt(hover[0])} · ${yFmt(hover[1])}${unit}</text></g>`}</svg></div>`;
 }
 
-export const HBars = ({ rows, fmt = n0, color = "var(--accent)" }) => { const hi = Math.max(...rows.map((r) => r.value)) || 1; return html`<div class="hbars">
-  ${rows.map((r) => html`<div class="hbar"><span class="lab" title=${r.label}>${r.label}</span><span class="track"><span style="width:${(r.value / hi) * 100}%;background:${r.color || color}"></span></span><span class="v">${fmt(r.value)}${r.hint ? html` <small>${r.hint}</small>` : ""}</span></div>`)}</div>`; };
+export const HBars = ({ rows, fmt = n0, color = "var(--accent)" }) => { const hi = Math.max(...rows.map((r) => r.value + (r.extra || 0))) || 1; return html`<div class="hbars">
+  ${rows.map((r) => html`<div class="hbar"><span class="lab" title=${r.label}>${r.label}</span><${Track} value=${r.value} extra=${r.extra} max=${hi} color=${r.color || color} /><span class="v">${fmt(r.value + (r.extra || 0))}${r.hint ? html` <small>${r.hint}</small>` : ""}</span></div>`)}</div>`; };
 
 // pagination for growing lists: const { part, pager } = usePage(list, 15)
 export function usePage(list, per, labels = [t("‹ Più recenti"), t("Meno recenti ›")]) {
@@ -410,6 +418,17 @@ export function Dialog({ title, onClose, onSubmit, children, wide = false }) {
   useEffect(() => { const k = (e) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   return html`<div class="scrim" onClick=${(e) => e.target === e.currentTarget && onClose()}>
     <form class="dialog ${wide ? "wide" : ""}" onSubmit=${(e) => { e.preventDefault(); onSubmit && onSubmit(e); }}><h3>${title}</h3>${children}</form></div>`;
+}
+// bottom sheet: title and ✕ stay in view while the content scrolls; closes with ✕, Escape or a tap outside
+export function Sheet({ label, head, onClose, cls = "", children }) {
+  useEffect(() => {
+    const k = (e) => e.key === "Escape" && onClose(), html = document.documentElement;
+    addEventListener("keydown", k); html.classList.add("sheet-open");
+    return () => { removeEventListener("keydown", k); html.classList.remove("sheet-open"); };
+  }, []);
+  return html`<div class="sheet-bg" onClick=${onClose}></div>
+    <div class="sheet ${cls}" role="dialog" aria-label=${label}><div class="sheet-head"><div>${head}</div>
+      <button type="button" class="sheet-x" onClick=${onClose} aria-label=${t("Chiudi")}>✕</button></div>${children}</div>`;
 }
 // confirmation or text dialog, opened from code: await ask({ title, text, ok, input })
 export const askState = signal(null);

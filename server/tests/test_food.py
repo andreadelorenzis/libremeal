@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from app import config
-from app.food import llm
+from app.food import estimates, llm
 
 
 @pytest.fixture()
@@ -252,11 +252,11 @@ def test_log_meal_compat_shape(client, food_on, monkeypatch):
 def test_fill_fiber_only_for_db_foods_with_zero_fiber(monkeypatch):
     asked = []
 
-    def fake_estimate(items):
+    def fake_ask(items):
         asked.extend(items)
-        return {x["i"]: {"Mela": 2.4, "Yogurt da bere": 0, "Strano": 80}.get(x["name"], 0) for x in items}
+        return {x["i"]: {"fiber_100g": {"Mela": 2.4, "Yogurt da bere": 0, "Strano": 80}.get(x["name"], 0)} for x in items}
 
-    monkeypatch.setattr(llm, "_estimate_fiber", fake_estimate)
+    monkeypatch.setattr(estimates, "ask", fake_ask)
     foods = [
         fake_item(name="Mela", amount_g=180, base_carbs_100g=14, base_fiber_100g=0),
         fake_item(name="Yogurt da bere", amount_g=200, base_fiber_100g=0),
@@ -266,9 +266,11 @@ def test_fill_fiber_only_for_db_foods_with_zero_fiber(monkeypatch):
         fake_item(name="Strano", amount_g=100, base_protein_100g=20, base_carbs_100g=40, base_fat_100g=30,
                   base_fiber_100g=0),
     ]
-    assert llm._fill_fiber(foods) == 2
-    assert [x["name"] for x in asked] == ["Mela", "Yogurt da bere", "Strano"]
-    assert "fiber_100g" not in asked[0]                     # the DB zero is not passed to the model
+    assert estimates.fill(foods) == 2
+    declared = {x["name"]: x["declared"] for x in asked}
+    assert list(declared) == ["Mela", "Yogurt da bere", "Banana", "Fiocchi", "Strano"]
+    assert "fiber_100g" not in declared["Mela"]             # the DB zero is not passed to the model
+    assert declared["Banana"]["fiber_100g"] == 2.7
     assert foods[0]["base_fiber_100g"] == 2.4 and foods[0]["final_fiber"] == 4.32
     assert foods[0]["base_carbs_100g"] == 14                # the other values stay the DB ones
     assert foods[1]["base_fiber_100g"] == 0                 # the yogurt stays without fiber
@@ -279,9 +281,9 @@ def test_fill_fiber_only_for_db_foods_with_zero_fiber(monkeypatch):
 def test_fill_fiber_keeps_zero_when_the_model_fails(monkeypatch):
     def boom(items):
         raise RuntimeError("quota")
-    monkeypatch.setattr(llm, "_estimate_fiber", boom)
+    monkeypatch.setattr(estimates, "ask", boom)
     foods = [fake_item(name="Mela", base_fiber_100g=0)]
-    assert llm._fill_fiber(foods) == 0 and foods[0]["base_fiber_100g"] == 0
+    assert estimates.fill(foods) == 0 and foods[0]["base_fiber_100g"] == 0
 
 
 def test_patch_item_per100_values(client):

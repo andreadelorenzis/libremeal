@@ -101,7 +101,7 @@ def test_photo_model_gets_the_products_found(client, local_db, monkeypatch):
 
 def test_analysis_searches_the_code_in_brackets(local_db, monkeypatch):
     monkeypatch.setattr("app.food.llm.search_catalog", lambda s, q: [])
-    monkeypatch.setattr("app.food.llm._fill_fiber", lambda foods: 0)
+    monkeypatch.setattr("app.food.estimates.fill", lambda foods: 0)
     by_name = []
     monkeypatch.setattr("app.food.llm.search_foods", lambda q, top_k=3: (by_name.append(q), ([], []))[1])
     p = Scripted(Turn(tool_calls=[ToolCall(id="c1", name="search_food_db",

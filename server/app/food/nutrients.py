@@ -1,7 +1,8 @@
 """Nutrients beyond the macros: salt, sugars, saturated fat, vitamins and minerals.
 
-Only declared values, never estimates: those of the label (Open Food Facts) or of the USDA tables for generic foods. A
-missing key means "not declared", which is different from 0, and totals say how many foods have the value.
+Only declared values: those of the label (Open Food Facts) or of the USDA tables for generic foods. A missing key means
+"not declared", which is different from 0. The meal analysis estimates what is missing, and the estimates are
+kept apart (food/estimates.py).
 
 They live in nutrients.db, next to foods.db and with the same food ids (scripts/food_db/build_nutrients.py), so the food
 database and its vectors do not have to be downloaded again. Every item keeps a copy of its values per 100 g

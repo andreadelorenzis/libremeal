@@ -54,6 +54,7 @@ A wrong or missing token gives `401`; after 10 different wrong ones from the sam
   `base_fat_100g`, `base_fiber_100g`). The server computes the totals of each item and meal.
 - `base_nutrients` has the declared salt, sugars, saturated fat, vitamins and minerals per 100 g (`salt` in g, `iron` in
   mg...). A key that is missing means "not declared", never zero. For foods of the database the server fills it from `ref_id`.
+  `est_nutrients` has what an AI estimated for the missing ones; where a value is declared, that one counts.
 - Times without a time zone are local, in the server's `TZ`. Answers give `eaten_at` in UTC and `local_time` with
   its offset. Days are local dates (`2026-12-10`).
 - Meal types are stored in Italian: `colazione` (breakfast), `spuntino mattina` (morning snack), `pranzo` (lunch),
@@ -118,7 +119,8 @@ curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/food/stats/
 
 One row per nutrient, with `average` per logged day, the daily `reference` (`limit: true`: not to be exceeded), the
 `days` and the `sources` that give the most. `known` says how many of the `foods` logged have the value: when it is
-lower, the total is a minimum. Salt added while cooking is logged with `POST /api/food/kitchen-salt` and a body like
+lower, the total is a minimum. `estimated` is apart: what an AI estimated for `guessed` foods, while analysing the
+meal. Salt added while cooking is logged with `POST /api/food/kitchen-salt` and a body like
 `{"amount": 2, "meal_type": "pranzo", "day": "2026-12-10"}`.
 
 ### Log water and weight
@@ -151,6 +153,8 @@ Code, any MCP client) can read your diary and log meals for you: *"log my lunch:
   deleting an item, logging water or weight: each one creates a **proposal**. It shows up at the top of the Log page,
   with what would be logged, and you approve or reject it. A meal described in words goes through LibreMeal's own
   analysis, so the proposal already has the foods from the database and their grams.
+- **Missing vitamins and salt**: the assistant estimates them with the foods it logs. For meals already in the diary ask
+  *"estimate the missing nutrients"*. The estimates are kept apart from the declared values.
 - At most 20 proposals wait at the same time.
 
 **Claude Code:**

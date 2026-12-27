@@ -38,7 +38,7 @@ class Scripted:
 def fake(monkeypatch):
     monkeypatch.setattr("app.food.llm.search_foods", lambda q, top_k=3: ([BANANA_ROW], []))
     monkeypatch.setattr("app.food.llm.search_catalog", lambda s, q: [])
-    monkeypatch.setattr("app.food.llm._fill_fiber", lambda foods: 0)
+    monkeypatch.setattr("app.food.estimates.fill", lambda foods: 0)
 
     def use(*turns, **kw):
         p = Scripted(*turns, **kw)

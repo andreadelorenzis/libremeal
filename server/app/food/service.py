@@ -35,7 +35,14 @@ class MealItemIn(BaseModel):
     base_fiber_100g: float | None = Field(0, ge=0, le=100)
     base_nutrients: dict[str, float | None] | None = Field(None, description="Declared salt, sugars, vitamins... per "
                                                            "100 g; empty = the server looks them up from ref_id")
+    est_nutrients: dict[str, float | None] | None = Field(None, description="AI estimates of the ones not declared, per 100 g")
     _nutrients = field_validator("base_nutrients")(nutrients.clean)
+
+    @field_validator("est_nutrients")
+    @classmethod
+    def _estimates(cls, v):
+        from .estimates import clean
+        return clean(v) or None
 
     @model_validator(mode="after")
     def _group(self):
@@ -71,6 +78,7 @@ class CatalogIn(BaseModel):
     fat_100g: float = Field(0, ge=0, le=100)
     fiber_100g: float = Field(0, ge=0, le=100)
     nutrients_100g: dict[str, float | None] | None = None         # None = those of the product in ref_id
+    est_nutrients: dict[str, float | None] | None = None
     _nutrients = field_validator("nutrients_100g")(nutrients.clean)
     notes: str = ""
     ref_id: str | None = Field(None, max_length=40)      # barcode / FDC id in the food database

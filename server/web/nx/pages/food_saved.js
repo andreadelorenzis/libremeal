@@ -1,5 +1,5 @@
 // Meals → My meals: saved meals, catalog foods and supplements, one-tap logging.
-import { html, useState, useEffect, n0, n1, cap, send, authFetch, notify, fail, later, PageHead, Panel, Seg, Dialog, IconBtn, Loading, usePage, go, t, mealLabel, unitLabel } from "../lib.js";
+import { html, useState, useEffect, n0, n1, cap, send, authFetch, notify, fail, later, PageHead, Panel, Seg, Dialog, Sheet, IconBtn, Loading, usePage, go, t, mealLabel, unitLabel } from "../lib.js";
 import { MACROS, LABEL, LETTER, MEAL_TYPES, fmtK, NutrientFields, sumVals, qty, cleanItem, draftItem, catalog, loadFood, logDialog, logAndReport, logCatalog, AddItems, ItemsTable, FoodOverlays } from "./food_common.js";
 import { useApi } from "../lib.js";
 import { TABS } from "./food.js";
@@ -91,12 +91,8 @@ function ProductImage({ item }) {
     ${img.source === "off" && html`<figcaption>${t("Foto: contributori di Open Food Facts (CC BY-SA)")}</figcaption>`}</figure>`;
 }
 function FoodSheet({ item, onClose, onEdit, onDelete }) {
-  useEffect(() => { const k = (e) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
-  return html`<div class="sheet-bg" onClick=${onClose}></div>
-    <div class="sheet prod" role="dialog" aria-label=${item.name}>
+  return html`<${Sheet} cls="prod" label=${item.name} onClose=${onClose} head=${html`<h3>${item.name}</h3>${item.brand && html`<div class="muted small">${item.brand}</div>`}`}>
       <${ProductImage} item=${item} />
-      <h3>${item.name}</h3>
-      ${item.brand && html`<div class="muted small">${item.brand}</div>`}
       <div class="muted small">${item.default_amount ? t("Porzione abituale: {q}", { q: qty(item.default_amount, item.default_unit) }) : t("Nessuna porzione abituale")}</div>
       <div class="lab-up" style="margin-top:12px">${t("Valori per 100 g")}</div>
       <div class="g5" style="margin-top:6px">${MACROS.map((k) => html`<div><b>${fmtK(k, item[`${k}_100g`])}</b>${k === "calories" ? "kcal" : LABEL[k]}</div>`)}</div>
@@ -107,7 +103,7 @@ function FoodSheet({ item, onClose, onEdit, onDelete }) {
         ${isBarcode(item.ref_id) && html`<a class="btn sm" href=${`https://world.openfoodfacts.org/product/${item.ref_id}`} target="_blank" rel="noopener">${t("Apri su Open Food Facts")}</a>`}
         <span style="flex:1"></span>
         <button class="btn sm" style="color:var(--danger)" onClick=${() => { onClose(); onDelete(); }}>${t("Elimina")}</button></div>
-    </div>`;
+    <//>`;
 }
 
 function CatalogTable({ kind }) {

@@ -49,6 +49,7 @@ class MealItem(SQLModel, table=True):
     base_fat_100g: float = 0
     base_fiber_100g: float = 0
     base_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())
+    est_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())    # AI estimates of the others (food/estimates.py)
     calories: float = 0
     protein: float = 0
     carbs: float = 0
@@ -71,6 +72,7 @@ class CatalogItem(SQLModel, table=True):
     fat_100g: float = 0
     fiber_100g: float = 0
     nutrients_100g: dict | None = Field(default=None, sa_column=nutrients_column())   # typed by hand; NULL = those of ref_id
+    est_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())    # AI estimates, from the meal it was saved from
     notes: str = ""                          # e.g. "1 capsula ≈ 1 g", the AI reads it too
     ref_id: str | None = None                # barcode / FDC id of the food database, when saved from a meal
     brand: str | None = None
@@ -107,6 +109,7 @@ class SavedMealItem(SQLModel, table=True):
     base_fat_100g: float = 0
     base_fiber_100g: float = 0
     base_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())
+    est_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())    # AI estimates of the others (food/estimates.py)
 
 
 class FoodAnalysis(SQLModel, table=True):

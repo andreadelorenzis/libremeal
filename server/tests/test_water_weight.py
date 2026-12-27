@@ -48,7 +48,7 @@ def test_water_in_the_csv_export(client):
 
 def test_analysis_returns_water_as_water(monkeypatch):
     monkeypatch.setattr("app.food.llm.search_catalog", lambda s, q: [])
-    monkeypatch.setattr("app.food.llm._fill_fiber", lambda foods: 0)
+    monkeypatch.setattr("app.food.estimates.fill", lambda foods: 0)
     monkeypatch.setattr("app.food.llm.search_foods", lambda q, top_k=3: ([], []))
     water = {"ref_id": "", "source": "water", "kind": "water", "name": "Acqua", "brand": "", "amount": 1.5,
              "unit": "l", "amount_g": 1500, "estimated_amount": False, "food_group": "",

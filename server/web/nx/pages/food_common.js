@@ -1,7 +1,7 @@
 // Meals: shared store (Log, My meals, Insights) and common dialogs.
 import { html, signal, computed, effect, batch, useState, useEffect, ls, todayKey, addDays, dateOf, cap, n0, n1, n2, short, localInput,
   getJson, authFetch, authJson, send, invalidate, version, appConfig, getToken, readNdjson, notify, fail, later, ask,
-  Dialog, IconBtn, Icon, Kv, t, tn, mealLabel, unitLabel } from "../lib.js";
+  Dialog, Sheet, IconBtn, Icon, Kv, t, tn, mealLabel, unitLabel } from "../lib.js";
 
 export const MACROS = ["calories", "protein", "carbs", "fat", "fiber"];
 export const LABEL = { calories: t("Calorie"), protein: t("Proteine"), carbs: t("Carboidrati"), fat: t("Grassi"), fiber: t("Fibre") };
@@ -13,7 +13,7 @@ export const fmtK = (k, v) => (k === "calories" ? n0(v) : n1(v));
 // default goals for an average adult (EU reference intakes, EFSA fiber): they apply where the user set no value
 export const DEFAULT_GOALS = { calories: 2000, protein: 50, carbs: 260, fat: 70, fiber: 25 };
 
-// ---------- nutrients beyond the macros: only declared values (server/app/food/nutrients.py) ----------
+// ---------- nutrients beyond the macros: declared values, and AI estimates kept apart (server/app/food/estimates.py) ----------
 // [key, unit, label]; the first three are on nearly every label
 export const NUTRIENTS = [["salt", "g", t("Sale")], ["sugars", "g", t("Zuccheri")], ["saturated_fat", "g", t("Grassi saturi")],
   ["calcium", "mg", t("Calcio")], ["iron", "mg", t("Ferro")], ["magnesium", "mg", t("Magnesio")], ["potassium", "mg", t("Potassio")], ["phosphorus", "mg", t("Fosforo")], ["zinc", "mg", t("Zinco")],
@@ -24,8 +24,9 @@ const NUT = Object.fromEntries(NUTRIENTS.map(([k, unit, label]) => [k, { unit, l
 export const nutLabel = (k) => NUT[k].label;
 export const nutFmt = (k, v) => `${v && v < 1 ? n2(v) : v < 100 ? n1(v) : n0(v)} ${NUT[k].unit}`;
 export function saltOf(items) {
-  const foods = items.filter((i) => i.kind === "food"), has = items.filter((i) => i.base_nutrients?.salt != null);
-  return { total: has.reduce((s, i) => s + (i.base_nutrients.salt * (i.amount_g || 0)) / 100, 0), known: has.length, foods: foods.length };
+  const foods = items.filter((i) => i.kind === "food"), has = items.filter((i) => i.base_nutrients?.salt != null), est = foods.filter((i) => i.base_nutrients?.salt == null && i.est_nutrients?.salt != null);
+  const sum = (list, k) => list.reduce((s, i) => s + (i[k].salt * (i.amount_g || 0)) / 100, 0);
+  return { total: sum(has, "base_nutrients"), estimated: sum(est, "est_nutrients"), known: has.length + est.length, foods: foods.length };
 }
 // inputs per 100 g; value = { salt: 1.2, ... }, empty = not declared
 export function NutrientFields({ value, onChange }) {
@@ -34,13 +35,13 @@ export function NutrientFields({ value, onChange }) {
   return html`<div class="f5">${NUTRIENTS.slice(0, 3).map(field)}</div>
     <details class="nut-more"><summary>${t("Vitamine e minerali")}</summary><div class="f5">${NUTRIENTS.slice(3).map(field)}</div></details>`;
 }
-// what the label declares, per 100 g and for the logged amount
+// what the label declares and what the AI estimated, per 100 g and for the logged amount
 function NutrientTable({ it }) {
-  const rows = NUTRIENTS.filter(([k]) => it.base_nutrients?.[k] != null);
+  const rows = NUTRIENTS.map(([k, , label]) => { const v = it.base_nutrients?.[k]; return [k, label, v ?? it.est_nutrients?.[k], v == null]; }).filter(([, , v]) => v != null), guessed = rows.some(([, , , est]) => est);
   if (!rows.length) return html`<p class="note">${t("Per questo alimento non è dichiarato nessun altro valore.")}</p>`;
   return html`<table class="nut-table"><thead><tr><th></th><th class="n">${t("per 100 g")}</th><th class="n">${n0(it.amount_g)} g</th></tr></thead>
-    <tbody>${rows.map(([k, , label]) => html`<tr><td>${label}</td><td class="n">${nutFmt(k, it.base_nutrients[k])}</td><td class="n">${nutFmt(k, (it.base_nutrients[k] * it.amount_g) / 100)}</td></tr>`)}</tbody></table>
-    <p class="note">${/^\d{8,14}$/.test(it.ref_id || "") ? t("Fonte: etichetta, da Open Food Facts.") : it.source === "db" ? t("Fonte: tabelle USDA.") : ""} ${t("Quello che manca non è dichiarato, e non viene stimato.")}</p>`;
+    <tbody>${rows.map(([k, label, v, est]) => html`<tr class=${est ? "guess" : ""}><td>${label}${est ? html` <span class="tag est">${t("stimato")}</span>` : ""}</td><td class="n">${nutFmt(k, v)}</td><td class="n">${nutFmt(k, (v * it.amount_g) / 100)}</td></tr>`)}</tbody></table>
+    <p class="note">${/^\d{8,14}$/.test(it.ref_id || "") ? t("Fonte: etichetta, da Open Food Facts.") : it.source === "db" ? t("Fonte: tabelle USDA.") : ""} ${guessed ? t("I valori «stimato» sono stime dell'IA: se hai l'etichetta, correggili.") : t("Quello che manca non è dichiarato.")}</p>`;
 }
 
 // ---------- values of an item ----------
@@ -60,7 +61,7 @@ export function draftItem(f) {
   const amount = Number(f.amount) || 0, amountG = Number(f.amount_g) || 0;
   return { kind: f.kind === "supplement" ? "supplement" : "food", source: f.source || "db", ref_id: f.ref_id ?? null,
     name: f.name || "?", brand: f.brand || null, amount, unit: f.unit || "g", amount_g: amountG,
-    estimated_amount: !!f.estimated_amount, food_group: f.food_group || "", g_per_unit: amount ? amountG / amount : 0,
+    estimated_amount: !!f.estimated_amount, food_group: f.food_group || "", g_per_unit: amount ? amountG / amount : 0, est_nutrients: f.est_nutrients || null,
     ...Object.fromEntries(MACROS.map((m) => [`base_${m}_100g`, Number(f[`base_${m}_100g`]) || 0])) };
 }
 // grams of a catalog unit: g/ml/mg from the name, the others from the notes («1 capsula ≈ 1 g»)
@@ -297,7 +298,6 @@ export function ItemSheet() {
   const it = id && all.flatMap((m) => m.items).find((i) => i.id === id);
   const [name, setName] = useState(""), [per, setPer] = useState(null), [openPer, setOpenPer] = useState(false), [openNut, setOpenNut] = useState(false), [nut, setNut] = useState(null);
   useEffect(() => { if (it) { setName(it.name); setPer(Object.fromEntries(MACROS.map((k) => [k, it[`base_${k}_100g`]]))); setOpenPer(false); setOpenNut(false); setNut(null); } }, [id]);
-  useEffect(() => { const k = (e) => e.key === "Escape" && (editingItem.value = null); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   if (!it || !per) return null;
   const close = () => (editingItem.value = null);
   const v = itemVals(it), max = it.unit === "pz" ? Math.max(6, it.amount * 2) : it.unit === "mg" ? Math.max(1000, it.amount * 2) : Math.max(300, it.amount * 2);
@@ -312,10 +312,8 @@ export function ItemSheet() {
   const toCatalog = async () => {
     try { await send("POST", `/api/meals/items/${it.id}/to-catalog`, { name: it.name }); notify(it.kind === "supplement" ? t("{name} tra i miei integratori", { name: it.name }) : t("{name} tra i miei alimenti", { name: it.name })); } catch (e) { fail(t("Non aggiunto"), e); }
   };
-  return html`<div class="sheet-bg" onClick=${close}></div>
-    <div class="sheet" role="dialog" aria-label=${t("Modifica {meal}", { meal: it.name })}>
-      <input class="sheet-name" id="sh-name" value=${name} onInput=${(e) => setName(e.target.value)} onBlur=${saveName} onKeyDown=${(e) => e.key === "Enter" && e.target.blur()} aria-label=${t("Nome")} />
-      ${it.brand && html`<div class="muted small">${it.brand}</div>`}
+  return html`<${Sheet} key=${it.id} label=${t("Modifica {meal}", { meal: it.name })} onClose=${close} head=${html`<input class="sheet-name" id="sh-name" value=${name} onInput=${(e) => setName(e.target.value)} onBlur=${saveName} onKeyDown=${(e) => e.key === "Enter" && e.target.blur()} aria-label=${t("Nome")} />
+      ${it.brand && html`<div class="muted small">${it.brand}</div>`}`}>
       <div class="amount"><button onClick=${() => setAmt(it.amount - stepOf)} aria-label=${t("Meno")}>−</button><span class="n">${n1(it.amount)}<small> ${unitLabel(it.unit)}</small></span>
         <button onClick=${() => setAmt(it.amount + stepOf)} aria-label=${t("Più")}>+</button></div>
       ${it.unit !== "g" && it.kind !== "supplement" && it.amount_g ? html`<div class="muted small" style="text-align:center">≈ ${n0(it.amount_g)} g</div>` : ""}
@@ -335,7 +333,7 @@ export function ItemSheet() {
         <span style="flex:1"></span>
         <button class="btn sm" style="color:var(--danger)" onClick=${() => { removeItem(it); close(); }}>${t("Rimuovi")}</button>
         <button class="btn sm primary" onClick=${close}>${t("Fatto")}</button></div>
-    </div>`;
+    <//>`;
 }
 
 // Meals dialogs mounted in every page that uses them
