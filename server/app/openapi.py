@@ -13,7 +13,7 @@ TAGS = [
     ("/api/food/catalog", "my foods"), ("/api/food/saved", "my foods"),
     ("/api/food/goals", "goals"), ("/api/profile", "goals"),
     ("/api/food/stats", "insights"), ("/api/food/score", "insights"), ("/api/nutrition", "insights"),
-    ("/api/water", "water"), ("/api/weight", "weight"), ("/api/proposals", "proposals"),
+    ("/api/water", "water"), ("/api/weight", "weight"), ("/api/proposals", "proposals"), ("/api/plan", "plan"),
     ("/api/prefs", "settings"), ("/api/config", "settings"), ("/api/health", "settings"),
 ]
 DESCRIPTIONS = {
@@ -25,6 +25,7 @@ DESCRIPTIONS = {
     "water": "Water drunk, against the daily goal.",
     "weight": "Weight history, moving average, weekly rate and progress.",
     "proposals": "Changes proposed by MCP clients, approved or rejected by the user.",
+    "plan": "Meal plan of the week, shopping list and prices.",
     "settings": "Server status and app preferences.",
     "internal": "Used by the web app only (analysis jobs, voice, photos, backups, models): may change at any release.",
 }

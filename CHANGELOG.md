@@ -9,7 +9,9 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 - The food panel has a ✕ that stays in view, and leaves room above to close it with a tap.
 - A food's sheet shows its nutrients, and you can type the ones on the label; "+ Kitchen salt" logs the salt added while cooking.
 - The nutrients come from a small separate download: the food database is not downloaded again.
-- MCP: `nutrient_totals`, `foods_to_estimate`, `save_nutrient_estimates`, and nutrients in `search_food`. The CSV export has a column for each.
+- **Meal plan**: the new Plan page has the week's meals with each day's totals against your goals, salt and cost. Ask Claude (or any MCP client) for it: with one request it writes the whole week, which you see and approve in the app; or add your saved meals by hand. "Log as planned" puts a meal in the diary with one tap (#34).
+- **Shopping list** from the plan, by section, with estimated prices. The prices you correct are remembered and used for the next plans. `CURRENCY` in `.env` changes the €.
+- MCP: `check_meal_plan`, `save_meal_plan`, `get_meal_plan`, `food_prices`, `nutrient_totals`, `foods_to_estimate`, `save_nutrient_estimates`, and nutrients in `search_food`. The CSV export has a column for each.
 
 ## [0.4.0] - 2026-12-26
 

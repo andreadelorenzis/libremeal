@@ -5,10 +5,11 @@ import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDay
 import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime, guessMealType, rowToItem,
   meals, daily, catalog, goalsData, goals, cfg, supplements, foods, loadFood, patchItemLocal, saveItem, removeItem, removeMeal,
   logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem, saltOf } from "./food_common.js";
+import { PlannedToday } from "./food_plan.js";
 import { Scanner } from "../scan.js";
 import Sortable from "sortablejs";
 
-export const TABS = [["#/food", t("Registro")], ["#/food/saved", t("I miei pasti")], ["#/food/stats", t("Analisi")]];
+export const TABS = [["#/food", t("Registro")], ["#/food/plan", t("Piano")], ["#/food/saved", t("I miei pasti")], ["#/food/stats", t("Analisi")]];
 const MAX_CHIPS = 8;
 export const day = signal(todayKey());
 const view = signal(ls.get("foodView", "timeline"));
@@ -413,7 +414,7 @@ function Proposals() {
   return html`<${Panel} cls="proposals" title=${html`${t("Proposte dell'assistente")} <small>(${list.length})</small>`}>
     <p class="note" style="padding:8px 12px 0">${t("Un assistente IA collegato via MCP propone queste modifiche: non sono ancora registrate.")}</p>
     ${list.map((p) => html`<div class="proposal" key=${p.id}><div><b>${p.title}</b>${p.details.length > 0 && html`<ul>${p.details.map((d) => html`<li>${d}</li>`)}</ul>`}</div>
-      <div class="actions"><button class="btn sm" onClick=${() => decide(p, false)}>${t("Rifiuta")}</button><button class="btn sm primary" onClick=${() => decide(p, true)}>${t("Approva")}</button></div></div>`)}<//>`;
+      <div class="actions">${p.tool === "save_meal_plan" && html`<a class="btn sm" href=${`#/food/plan?day=${p.first_day}`}>${t("Vedi il piano")}</a>`}<button class="btn sm" onClick=${() => decide(p, false)}>${t("Rifiuta")}</button><button class="btn sm primary" onClick=${() => decide(p, true)}>${t("Approva")}</button></div></div>`)}<//>`;
 }
 
 // ---------- water: +250 / +500 ml, total of the day against the goal, undo ----------
@@ -444,6 +445,6 @@ function Quick() {
 export function MealLog() {
   useEffect(() => { loadFood().catch((e) => fail(t("Pasti non caricati"), e)); }, []);
   if (!meals.value) return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Loading} />`;
-  return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Proposals} /><${Cmd} />
+  return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food" /><${Proposals} /><${Cmd} /><${PlannedToday} day=${day.value} />
     <div class="cols"><div class="stack"><${DayPanel} /></div><aside class="side first"><${DayCard} /><${WaterCard} /><${Quick} /></aside></div><${FoodOverlays} />`;
 }

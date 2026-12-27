@@ -18,7 +18,7 @@ from sqlmodel import Session
 from . import config, food, goals, water, weight
 from .errors import ServiceError
 from .food import day as meal_day
-from .food import estimates, saved, service
+from .food import estimates, groups, saved, service
 from .food.estimates import UNITS
 from .i18n import tr
 from .timeutil import local
@@ -595,3 +595,145 @@ def save_nutrient_estimates(session: Session, a: EstimatesIn):
         out.append({"key": f.key, "values": values})
         lines.append(tr(f"{i.name}: {len(values)} values", f"{i.name}: {len(values)} valori"))
     return Preview(tr(f"Estimated nutrients of {len(out)} foods", f"Nutrienti stimati di {len(out)} alimenti"), lines, {"foods": out})
+
+
+# ---------- meal plan ----------
+
+class PlanFood(BaseModel):
+    ref_id: str | None = Field(None, description="Id from search_food (preferred: exact values), or 'catalog:<n>'")
+    name: str | None = Field(None, max_length=200, description="Short name for the shopping list, in the user's language. "
+                                                               "Use the same name and ref_id for the same food everywhere")
+    grams: float = Field(gt=0, le=5000, description="Edible grams as bought: raw meat, dry pasta, rice and legumes (ml for drinks)")
+    pieces: float | None = Field(None, gt=0, le=100, description="If it is bought by the piece (eggs, cans): how many `grams` are")
+    food_group: str = Field("", description="For the section of the shopping list, one of: " + ", ".join(
+        g for g in groups.GROUPS if g != "integratore"))
+    calories_100g: float | None = Field(None, ge=0, le=950, description="Only without ref_id: values per 100 g")
+    protein_100g: float | None = Field(None, ge=0, le=100)
+    carbs_100g: float | None = Field(None, ge=0, le=100)
+    fat_100g: float | None = Field(None, ge=0, le=100)
+    fiber_100g: float | None = Field(None, ge=0, le=100)
+    estimated_nutrients: dict[str, float] | None = Field(None, description="As in log_foods, once per food is enough")
+    price_per_kg: float | None = Field(None, gt=0, le=2000, description="Your estimate of the shop price per kg or litre; "
+                                                                        "once per food is enough. The user's own prices win")
+
+
+class PlanMealArg(BaseModel):
+    day: date
+    meal_type: MealType
+    name: str = Field(min_length=1, max_length=120, description="Name of the dish, in the user's language")
+    notes: str = Field("", max_length=1000, description="How to prepare it, in a line or two")
+    foods: list[PlanFood] = Field(min_length=1, max_length=20)
+
+
+class PlanIn(BaseModel):
+    meals: list[PlanMealArg] = Field(min_length=1, max_length=60, description="All the meals of all the days, in one call")
+
+
+def _plan(session: Session, a: PlanIn) -> tuple[list[dict], dict[str, dict], list[dict], dict]:
+    """Checked meals with the values of the database, prices, and each day's totals against the goals."""
+    from .food import plan
+    seen, meals, prices, foods, guesses = set(), [], {}, {}, {}
+    for m in a.meals:
+        slot = (m.day, TO_IT[m.meal_type])
+        if slot in seen:
+            raise ToolError(f"Two meals for {m.meal_type} of {m.day}: put the foods in one")
+        seen.add(slot)
+        items = []
+        for f in m.foods:
+            if f.ref_id:
+                if f.ref_id not in foods:
+                    foods[f.ref_id] = _resolve(session, FoodRef(ref_id=f.ref_id, grams=None if f.ref_id.startswith("catalog:") else 100))
+                i = {**foods[f.ref_id], "name": f.name or foods[f.ref_id]["name"]}
+            elif f.name and f.calories_100g is not None:
+                i = {"kind": "food", "source": "ai", "ref_id": None, "name": f.name,
+                     **{f"base_{k}_100g": getattr(f, f"{k}_100g") or 0 for k in service.MACROS}}
+            else:
+                raise ToolError(f"{m.name}: every food needs a ref_id, or a name with its values per 100 g")
+            i.update(amount=f.pieces or f.grams, unit="pz" if f.pieces else "g", amount_g=f.grams, estimated_amount=False,
+                     food_group=f.food_group or i.get("food_group") or "")
+            if f.estimated_nutrients:
+                guesses[plan._key(i)] = estimates.clean(f.estimated_nutrients, i["base_carbs_100g"], i["base_fat_100g"])
+            i = plan.complete(session, i)
+            items.append(i)
+            if f.price_per_kg:
+                prices[plan._key(i)] = {"key": plan._key(i), "name": i["name"], "per_kg": f.price_per_kg}
+        meals.append({"day": m.day.isoformat(), "meal_type": slot[1], "name": m.name.strip(), "notes": m.notes.strip(), "items": items})
+    for i in (i for m in meals for i in m["items"]):
+        i["est_nutrients"] = guesses.get(plan._key(i)) or i["est_nutrients"]
+    known = plan.all_prices(session)
+    cost = {**{k: p.per_kg for k, p in known.items()}, **{k: p["per_kg"] for k, p in prices.items()},
+            **{k: p.per_kg for k, p in known.items() if p.source == "user"}}
+    target, days = goals.get_goals(session)["targets"], []
+    for d in sorted({m["day"] for m in meals}):
+        t = plan.add_up([plan.item_totals(m["items"], cost) for m in meals if m["day"] == d])
+        days.append({"day": d, **t, "percent_of_target": {k: round(t[k] / target[k] * 100) for k in service.MACROS if target.get(k)}})
+    unpriced = sorted({i["name"] for m in meals for i in m["items"] if plan._key(i) not in cost})
+    return meals, prices, days, {"targets": target, "cost": round(sum(d["cost"] for d in days), 2), "currency": config.CURRENCY, "foods_without_price": unpriced}
+
+
+@read(PlanIn)
+def check_meal_plan(session: Session, a: PlanIn):
+    """Computes a meal plan without saving it: each day's kcal, macros, salt (g) and cost, with the % of the user's
+    targets. Use it to adjust the grams until every day fits (kcal within 5%, protein at least 100%, salt preferably
+    under 5 g), then send the same plan with save_meal_plan."""
+    _, _, days, extra = _plan(session, a)
+    return {"days": days, **extra}
+
+
+class WeekArg(BaseModel):
+    day: date | None = Field(None, description="A day of the week, default today")
+
+
+@read(WeekArg)
+def get_meal_plan(session: Session, a: WeekArg):
+    """The meal plan of a week (Monday to Sunday), with each day's totals and what was already logged."""
+    from .food import plan
+    w = plan.week(session, a.day or _today())
+    return {"week": w["week"], "targets": w["targets"], "waiting_for_approval": bool(w["proposal"]), "days": [
+        {"date": d["date"], "totals": d["totals"], "meals": [
+            {"meal_type": meal_day.MEAL_EN[m["meal_type"]], "name": m["name"], "logged": m["logged"], "foods": [_item_line(i) for i in m["items"]]}
+            for m in d["meals"]]} for d in w["days"]]}
+
+
+@read(NoArgs)
+def food_prices(session: Session, a: NoArgs):
+    """Known prices per kg. source "user" = what the user really pays: use those to choose the cheapest foods; "ai" =
+    an earlier estimate."""
+    from .food import plan
+    return {"prices": [{"name": p.name, "ref_id": None if "|" in p.key else p.key, "price_per_kg": p.per_kg, "source": p.source}
+                       for p in sorted(plan.all_prices(session).values(), key=lambda p: p.name.casefold())]}
+
+
+def _apply_plan(session: Session, frozen: dict) -> dict:
+    from .food import plan
+    return plan.save_plan(session, frozen["meals"], frozen["prices"])
+
+
+@write(PlanIn, _apply_plan)
+def save_meal_plan(session: Session, a: PlanIn):
+    """Propose a meal plan, usually a week, in ONE call with all the meals. The app shows it in its Plan page, where the
+    user approves it, gets the shopping list and logs the meals with a tap. It replaces the meals planned in the same
+    slots. Before: read the goals (daily_totals), the tastes (top_foods, my_foods) and the prices (food_prices); take the
+    foods from search_food, plain and cheap ones that give the same nutrition for less, and reuse them across the week so
+    packs get finished; check the numbers with check_meal_plan. Give a price_per_kg for every food."""
+    from .food import plan
+    meals, prices, days, extra = _plan(session, a)
+    if min(m["day"] for m in meals) < _today().isoformat():
+        raise ToolError("The plan starts in the past: start from today")
+    lines = []
+    for d in days:
+        at = date.fromisoformat(d["day"])
+        names = "; ".join(m["name"] for m in sorted((m for m in meals if m["day"] == d["day"]), key=lambda m: meal_day.MEAL_TYPES.index(m["meal_type"])))
+        lines.append(f"{at:%d/%m}: {names} · {d['calories']:.0f} kcal, {d['protein']:.0f} g " + tr("protein", "prot.")
+                     + (f", ~{d['cost']:.2f} {config.CURRENCY}" if d["cost"] else ""))
+    first, last = date.fromisoformat(days[0]["day"]), date.fromisoformat(days[-1]["day"])
+    return Preview(tr(f"Meal plan {first:%d/%m} – {last:%d/%m}", f"Piano alimentare {first:%d/%m} – {last:%d/%m}"), lines,
+                   {"meals": meals, "prices": list(prices.values())})
+
+
+def check(e: Exception) -> str:
+    """Text of a service error for the client."""
+    return getattr(e, "detail", None) or str(e)
+
+
+__all__ = ["TOOLS", "Tool", "ToolError", "Preview", "ServiceError", "check", "local"]

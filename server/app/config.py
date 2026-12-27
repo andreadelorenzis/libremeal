@@ -55,6 +55,9 @@ NUTRIENTS_DB_URL = (os.environ.get("NUTRIENTS_DB_URL", "").strip()
 NUTRIENTS_DB_SHA256 = os.environ.get("NUTRIENTS_DB_SHA256", "").strip().lower()
 
 
+CURRENCY = os.environ.get("CURRENCY", "").strip() or "€"            # of the prices in the meal plan
+
+
 def nutrients_db_path() -> Path:
     if NUTRIENTS_DB_PATH:
         return Path(NUTRIENTS_DB_PATH)

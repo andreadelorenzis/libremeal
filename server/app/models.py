@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from pydantic import NaiveDatetime
-from sqlalchemy import JSON, Column
+from sqlalchemy import JSON, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -125,6 +125,27 @@ class FoodAnalysis(SQLModel, table=True):
     draft: str = ""                          # JSON of the draft edited in the preview (client format)
     error: str = ""
     created_at: NaiveDatetime = Field(default_factory=utcnow)
+    updated_at: NaiveDatetime = Field(default_factory=utcnow)
+
+
+class PlanMeal(SQLModel, table=True):
+    """A meal planned for a day (food/plan.py). One per day and meal type; nothing is in the diary until it is logged."""
+    __table_args__ = (UniqueConstraint("day", "meal_type"),)
+    id: int | None = Field(default=None, primary_key=True)
+    day: str = Field(index=True)             # local ISO date
+    meal_type: str
+    name: str
+    notes: str = ""                          # how to prepare it
+    items: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))    # as SavedMealItem
+    logged_meal_id: int | None = None        # the meal it became, when logged
+
+
+class FoodPrice(SQLModel, table=True):
+    """Price of a food per kg (or litre), for the plan's shopping list. The user's correction is never overwritten."""
+    key: str = Field(primary_key=True)       # estimates.food_key
+    name: str = ""
+    per_kg: float
+    source: str = "ai"                       # ai | user
     updated_at: NaiveDatetime = Field(default_factory=utcnow)
 
 

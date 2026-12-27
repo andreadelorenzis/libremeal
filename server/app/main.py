@@ -13,6 +13,7 @@ from .db import get_engine
 from .deps import guard, require_token, router as login_router, token_required
 from .errors import ServiceError
 from .food.routes import router as food_router
+from .food.plan import router as plan_router
 from .food.tiers import router as tiers_router
 
 try:
@@ -75,6 +76,7 @@ app.include_router(prefs.router)
 app.include_router(water.router)
 app.include_router(weight.router)
 app.include_router(proposals.router)
+app.include_router(plan_router)
 
 from . import openapi  # noqa: E402
 openapi.install(app)

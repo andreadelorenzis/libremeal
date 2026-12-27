@@ -24,6 +24,7 @@ The reference groups the endpoints by tag:
 | **goals** | Nutrition goals, progress day by day, body weight | yes |
 | **insights** | Trends, diet score, frequent foods, supplements, weekly reports | mostly |
 | **water**, **weight** | Water drunk, weight history and progress | new |
+| **plan** | Meal plan of the week, shopping list, prices (`/api/plan`) | new |
 | **proposals** | Changes proposed by AI assistants through MCP | new |
 | **settings** | Server status (`/api/health`, `/api/config`) and preferences | yes |
 | **internal** | Used by the web app only: analysis jobs, voice, photos, backups, AI models | **no** |
@@ -140,6 +141,16 @@ curl -s "http://localhost:8080/api/meals/export.csv?start=2026-01-01" -o diary.c
 
 One row per food (and per glass of water), with grams, kcal and macros.
 
+### Read the shopping list of the week
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/plan/shopping?date=2026-12-10"
+```
+
+Grams of each food in that week's plan, with `section`, `checked`, `per_kg` and `cost` (for the grams used, not for the
+packs to buy). `GET /api/plan` gives the plan itself, `PUT /api/plan/meals` adds a meal,
+`POST /api/plan/meals/{id}/log` logs it in the diary.
+
 ## MCP server for AI assistants
 
 LibreMeal is also an [MCP](https://modelcontextprotocol.io) server, so an AI assistant (Claude Desktop, Claude
@@ -153,6 +164,8 @@ Code, any MCP client) can read your diary and log meals for you: *"log my lunch:
   deleting an item, logging water or weight: each one creates a **proposal**. It shows up at the top of the Log page,
   with what would be logged, and you approve or reject it. A meal described in words goes through LibreMeal's own
   analysis, so the proposal already has the foods from the database and their grams.
+- **A meal plan** takes one request: *"make next week's meal plan, cheap and within my goals"*. The assistant reads your
+  goals, tastes and the prices you corrected, and proposes the whole week, which you approve in the Plan page.
 - **Missing vitamins and salt**: the assistant estimates them with the foods it logs. For meals already in the diary ask
   *"estimate the missing nutrients"*. The estimates are kept apart from the declared values.
 - At most 20 proposals wait at the same time.

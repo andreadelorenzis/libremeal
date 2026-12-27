@@ -26,7 +26,8 @@ router = APIRouter(prefix="/api/proposals")
 
 
 def public(p: Proposal) -> dict:
-    return {"id": p.id, "tool": p.tool, "title": p.title, "details": json.loads(p.details or "[]"), "status": p.status,
+    extra = {"first_day": min(m["day"] for m in json.loads(p.args)["meals"])} if p.tool == "save_meal_plan" else {}
+    return {**extra, "id": p.id, "tool": p.tool, "title": p.title, "details": json.loads(p.details or "[]"), "status": p.status,
             "result": json.loads(p.result) if p.result else None, "created_at": iso(p.created_at),
             "decided_at": iso(p.decided_at)}
 
@@ -49,7 +50,7 @@ def create(session: Session, name: str, arguments: dict) -> dict:
     session.refresh(p)
     return {"proposal_id": p.id, "status": "pending", "title": pv.title, "details": pv.details,
             "note": "Saved as a proposal: nothing is logged yet. The user approves or rejects it in LibreMeal "
-                    "(Log page)."}
+                    "(Log page; a meal plan in the Plan page)."}
 
 
 def list_proposals(session: Session, pending_only: bool = True) -> list[dict]:
