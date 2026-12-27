@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import config
+from .food import nutrients
 
 CHUNK = 1 << 20
 TIMEOUT = 30
@@ -89,6 +90,10 @@ ASSETS = [
           url=lambda: config.FOOD_DB_URL, sha256=lambda: config.FOOD_DB_SHA256,
           installed=lambda: config.food_db_path().exists(), install=install_foods, space_factor=2.8,
           workdir=lambda: config.food_db_path().parent, on_ready=_foods_ready),
+    Asset("nutrients_db", "Nutrients (salt, vitamins...)", "nutrients.db.gz",
+          url=lambda: config.NUTRIENTS_DB_URL, sha256=lambda: config.NUTRIENTS_DB_SHA256,
+          installed=nutrients.ready, install=nutrients.install, space_factor=4,
+          workdir=lambda: config.nutrients_db_path().parent, on_ready=nutrients.on_ready),
 ]
 _lock = threading.Lock()
 

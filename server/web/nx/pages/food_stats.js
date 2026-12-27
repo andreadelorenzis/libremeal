@@ -166,10 +166,14 @@ function ProgressPanel() {
     <p class="note">${t("Se il peso non si muove come vuoi, guarda prima qui: calorie sopra o sotto l'obiettivo, e quanti giorni sono registrati davvero.")}</p></div><//>`;
 }
 
+// Analysis has two views: how it goes over time, and the nutrients of a period
+export const StatsTabs = ({ current }) => html`<div><${Seg} value=${current} label=${t("Vista")} onChange=${(v) => go(v === "nutrients" ? "#/food/stats/nutrients" : "#/food/stats")} options=${[["trend", t("Andamento")], ["nutrients", t("Nutrienti")]]} /></div>`;
+
 export function Stats() {
   const per = period.value;
   const r = useApi([`/api/food/stats/trends?period=${per}&n=12`, `/api/food/stats/summary?period=${per}`], { keep: true });
   return html`<${PageHead} title=${t("Pasti")} tabs=${TABS} current="#/food/stats" sub=${t("Come cambia la tua alimentazione nel tempo.")} />
+    <${StatsTabs} current="trend" />
     <${ScorePanel} />
     <${KcalChart} />
     <h2 class="sec-title">${t("Progressi")}</h2>

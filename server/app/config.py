@@ -48,6 +48,19 @@ FOOD_DB_URL = (os.environ.get("FOOD_DB_URL", "").strip()
 FOOD_DB_SHA256 = os.environ.get("FOOD_DB_SHA256", "").strip().lower()
 
 
+# salt, sugars, vitamins... of the same foods (food/nutrients.py), downloaded like the food database
+NUTRIENTS_DB_PATH = os.environ.get("NUTRIENTS_DB_PATH", "")
+NUTRIENTS_DB_URL = (os.environ.get("NUTRIENTS_DB_URL", "").strip()
+                    or "https://github.com/andreadelorenzis/libremeal/releases/download/nutrients-2026.12.26/nutrients.db.gz")
+NUTRIENTS_DB_SHA256 = os.environ.get("NUTRIENTS_DB_SHA256", "").strip().lower()
+
+
+def nutrients_db_path() -> Path:
+    if NUTRIENTS_DB_PATH:
+        return Path(NUTRIENTS_DB_PATH)
+    return Path(FOOD_DB_DIR) / "nutrients.db" if ON_DEVICE else DATA_DIR / "nutrients.db"
+
+
 def food_db_path() -> Path:
     if ON_DEVICE:
         from .food.tiers import active_path

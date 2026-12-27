@@ -4,6 +4,7 @@ import { html, render, signal, Icon, Toast, TokenDialog, AskDialog, appConfig, e
 const ROUTES = [
   { re: /^\/(?:food)?$/, load: () => import("./pages/food.js"), comp: "MealLog" },
   { re: /^\/food\/saved(?:\/(meals|foods|supplements))?$/, load: () => import("./pages/food_saved.js"), comp: "Saved" },
+  { re: /^\/food\/stats\/nutrients$/, load: () => import("./pages/food_nutrients.js"), comp: "Nutrients" },
   { re: /^\/food\/stats$/, load: () => import("./pages/food_stats.js"), comp: "Stats" },
   { re: /^\/settings$/, load: () => import("./pages/settings.js"), comp: "Settings", section: "settings" },
 ];

@@ -336,26 +336,26 @@ export function Spark({ data, goal, selected, onPick, height = 100, fmt = n0, un
 }
 
 // vertical bars, stacked too; series = [{ label, color, values }]
-export function Bars({ labels, series, height = 200, goal, fmt = n0, unit = "", every = 1, highlightLast = false, onPick, selected, tickFmt, colors }) {
+export function Bars({ labels, series, height = 200, goal, fmt = n0, unit = "", every = 1, highlightLast = false, onPick, selected, tickFmt, colors, left = 0 }) {
   const [ref, W] = useWidth(600);
   const [hov, setHov] = useState(null);
   const H = height, base = H - 18, top = 10;
   const totals = labels.map((_, i) => series.reduce((s, se) => s + (se.values[i] || 0), 0));
   const hi = Math.max(...totals, goal || 0) * 1.08 || 1;
-  const bw = W / Math.max(1, labels.length), y = (v) => base - (v / hi) * (base - top);
+  const bw = (W - left) / Math.max(1, labels.length), y = (v) => base - (v / hi) * (base - top);
   const step = 10 ** Math.floor(Math.log10(hi / 1.08 || 1));
   const ticks = [...new Set([0, hi / 2 / 1.08, hi / 1.08].map((v) => Math.round((v / step) * 2) / 2 * step))];
   return html`<div ref=${ref} class="chart-box"><svg class="bars" viewBox="0 0 ${W} ${H}" style="height:${H}px" role="img">
     ${H >= 100 && ticks.map((t) => html`<line x1="0" x2=${W} y1=${y(t)} y2=${y(t)} stroke="var(--rule-soft)" /><text x="2" y=${y(t) - 3}>${(tickFmt || fmt)(t)}</text>`)}
     ${goal && html`<line x1="0" x2=${W} y1=${y(goal)} y2=${y(goal)} stroke="var(--muted)" stroke-dasharray="3 4" />`}
-    ${selected != null && selected >= 0 && html`<rect x=${selected * bw + 1} y=${top - 6} width=${bw - 2} height=${base - top + 6} rx="3" fill="var(--accent-soft)" />`}
+    ${selected != null && selected >= 0 && html`<rect x=${left + selected * bw + 1} y=${top - 6} width=${bw - 2} height=${base - top + 6} rx="3" fill="var(--accent-soft)" />`}
     ${labels.map((l, i) => { let acc = 0; return html`<g class=${onPick ? "hit" : ""} onClick=${onPick ? () => onPick(i) : null} onMouseEnter=${() => setHov(i)} onMouseLeave=${() => setHov((h) => (h === i ? null : h))}>
-      <rect x=${i * bw} y="0" width=${bw} height=${base} fill=${hov === i ? "color-mix(in srgb, var(--ink) 6%, transparent)" : "transparent"} />
+      <rect x=${left + i * bw} y="0" width=${bw} height=${base} fill=${hov === i ? "color-mix(in srgb, var(--ink) 6%, transparent)" : "transparent"} />
       ${series.map((se, si) => { const v = se.values[i] || 0; const y1 = y(acc + v), hh = y(acc) - y1; acc += v;
         const fill = colors ? colors[i] : highlightLast && series.length === 1 ? (i === labels.length - 1 ? se.color : `color-mix(in srgb, ${se.color} 50%, var(--rule))`) : se.color;
-        return hh > 0 && html`<rect x=${i * bw + bw * 0.18} y=${y1} width=${bw * 0.64} height=${hh} rx=${si === series.length - 1 ? 3 : 0} fill=${fill} />`; })}
-      ${i % every === 0 && html`<text x=${i === 0 && bw < 40 ? 0 : i * bw + bw / 2} y=${H - 4} text-anchor=${i === 0 && bw < 40 ? "start" : "middle"}>${l}</text>`}</g>`; })}
-    ${hov != null && html`<${SvgTip} x=${hov * bw + bw / 2} y=${y(totals[hov])} W=${W} lines=${[labels[hov] || "", ...(series.length === 1 ? [`${fmt(series[0].values[hov] || 0)}${unit}`]
+        return hh > 0 && html`<rect x=${left + i * bw + bw * 0.18} y=${y1} width=${bw * 0.64} height=${hh} rx=${si === series.length - 1 ? 3 : 0} fill=${fill} />`; })}
+      ${i % every === 0 && html`<text x=${left + (i === 0 && bw < 40 ? 0 : i * bw + bw / 2)} y=${H - 4} text-anchor=${i === 0 && bw < 40 ? "start" : "middle"}>${l}</text>`}</g>`; })}
+    ${hov != null && html`<${SvgTip} x=${left + hov * bw + bw / 2} y=${y(totals[hov])} W=${W} lines=${[labels[hov] || "", ...(series.length === 1 ? [`${fmt(series[0].values[hov] || 0)}${unit}`]
       : [...series.filter((se) => se.values[hov]).map((se) => `${se.label}: ${fmt(se.values[hov])}${unit}`), `${t("totale")} ${fmt(totals[hov])}${unit}`])]} />`}</svg></div>`;
 }
 

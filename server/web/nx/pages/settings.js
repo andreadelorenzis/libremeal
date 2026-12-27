@@ -214,7 +214,7 @@ function Downloads() {
   const busy = list.some((d) => !["ready", "not_configured", "error", "idle"].includes(d.status));
   useEffect(() => { if (busy) { const id = setTimeout(invalidate, 2000); return () => clearTimeout(id); } }, [busy, r.data]);
   return html`<${Panel} title=${t("Database alimenti")}><div class="pad set-rows">
-    ${list.map((d) => html`<${Row} title=${t("Stato")} hint=${t("3,16 milioni di alimenti da Open Food Facts e USDA, per la ricerca e l'analisi dei pasti.")}><span class="muted small">${dlText(d)}</span><//>`)}
+    ${list.map((d) => html`<${Row} title=${d.name === "nutrients_db" ? t("Sale, zuccheri e vitamine") : t("Alimenti")} hint=${d.name === "nutrients_db" ? t("I valori dichiarati oltre ai macro, per gli stessi alimenti.") : t("3,16 milioni di alimenti da Open Food Facts e USDA, per la ricerca e l'analisi dei pasti.")}><span class="muted small">${dlText(d)}</span><//>`)}
     <p class="note">${t("Si scarica da solo al primo avvio del server, se manca (indirizzo in FOOD_DB_URL nel file .env).")}</p>
   </div><//>`;
 }

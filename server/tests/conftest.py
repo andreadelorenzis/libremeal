@@ -15,6 +15,7 @@ def _isolated(tmp_path, monkeypatch):
     language saved in Settings), and the cached language starts from the default (English)."""
     from app import i18n
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(config, "NUTRIENTS_DB_URL", "")
     db.reset_engine(f"sqlite:///{tmp_path / 'isolated.db'}")
     i18n.reset_cache()
     yield

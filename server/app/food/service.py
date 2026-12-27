@@ -10,7 +10,7 @@ from .. import config
 from ..errors import NotFound, ServiceError
 from ..models import CatalogItem, Meal, MealItem
 from ..timeutil import iso, local, to_utc_naive
-from . import day as meal_day, groups
+from . import day as meal_day, groups, nutrients
 
 MACROS = ("calories", "protein", "carbs", "fat", "fiber")
 
@@ -33,6 +33,9 @@ class MealItemIn(BaseModel):
     base_carbs_100g: float | None = Field(0, ge=0, le=100)
     base_fat_100g: float | None = Field(0, ge=0, le=100)
     base_fiber_100g: float | None = Field(0, ge=0, le=100)
+    base_nutrients: dict[str, float | None] | None = Field(None, description="Declared salt, sugars, vitamins... per "
+                                                           "100 g; empty = the server looks them up from ref_id")
+    _nutrients = field_validator("base_nutrients")(nutrients.clean)
 
     @model_validator(mode="after")
     def _group(self):
@@ -67,6 +70,8 @@ class CatalogIn(BaseModel):
     carbs_100g: float = Field(0, ge=0, le=100)
     fat_100g: float = Field(0, ge=0, le=100)
     fiber_100g: float = Field(0, ge=0, le=100)
+    nutrients_100g: dict[str, float | None] | None = None         # None = those of the product in ref_id
+    _nutrients = field_validator("nutrients_100g")(nutrients.clean)
     notes: str = ""
     ref_id: str | None = Field(None, max_length=40)      # barcode / FDC id in the food database
     brand: str | None = Field(None, max_length=200)
@@ -127,8 +132,10 @@ def normalize_unit(item) -> None:
             item.unit = "pz"
 
 
-def _build_item(meal_id: int, it: MealItemIn) -> MealItem:
+def _build_item(session: Session, meal_id: int, it: MealItemIn) -> MealItem:
     item = MealItem(meal_id=meal_id, **it.model_dump())
+    if item.base_nutrients is None:
+        item.base_nutrients = nutrients.resolve(session, item.ref_id)
     normalize_unit(item)
     _apply_finals(item)
     return item
@@ -152,7 +159,7 @@ def create_meal(session: Session, payload: MealIn) -> dict:
     session.add(meal)
     session.flush()
     for it in payload.items:
-        session.add(_build_item(meal.id, it))
+        session.add(_build_item(session, meal.id, it))
     session.commit()
     return get_meal(session, meal.id)
 
@@ -207,7 +214,7 @@ def add_meal_items(session: Session, meal_id: int, items: list[MealItemIn]) -> d
     if not session.get(Meal, meal_id):
         raise NotFound(tr(f"Meal {meal_id} not found", f"Pasto {meal_id} non trovato"))
     for it in items:
-        session.add(_build_item(meal_id, it))
+        session.add(_build_item(session, meal_id, it))
     session.commit()
     return get_meal(session, meal_id)
 
@@ -226,6 +233,9 @@ class Per100(BaseModel):
     base_carbs_100g: float | None = Field(None, ge=0, le=100, description="Carbs g per 100 g")
     base_fat_100g: float | None = Field(None, ge=0, le=100, description="Fat g per 100 g")
     base_fiber_100g: float | None = Field(None, ge=0, le=100, description="Fiber g per 100 g")
+    base_nutrients: dict[str, float | None] | None = Field(None, description="Salt, sugars, vitamins... of the label per "
+                                                           "100 g; replaces all of them, empty ones are not declared")
+    _nutrients = field_validator("base_nutrients")(nutrients.clean)
 
     def values(self) -> dict:
         return {k: v for k, v in self.model_dump().items() if v is not None}
@@ -381,6 +391,7 @@ def export_meals_csv(session: Session, start: date | None = None, end: date | No
     writer.writerow([
         "date", "time", "meal type", "food", "kind", "brand",
         "amount", "unit", "grams", "kcal", "protein", "carbs", "fat", "fiber", "source",
+        *(f"{k} ({n.unit})" for k, n in nutrients.NUTRIENTS.items()),        # empty = not declared
     ])
     rows = []
     for meal in meals:
@@ -388,7 +399,8 @@ def export_meals_csv(session: Session, start: date | None = None, end: date | No
         for item in by_meal[meal.id]:
             rows.append((dt, [dt.date().isoformat(), dt.strftime("%H:%M"), meal_name(meal.meal_type or ""), item.name,
                               item.kind or "", item.brand or "", item.amount, item.unit, item.amount_g, item.calories,
-                              item.protein, item.carbs, item.fat, item.fiber, item.source]))
+                              item.protein, item.carbs, item.fat, item.fiber, item.source,
+                              *(nutrients.amount(item, k) for k in nutrients.NUTRIENTS)]))
     # water (water.py): rows of kind "water", in ml, no nutrients
     from ..models import WaterEntry
     lo, hi = day_bounds(start, end)
@@ -400,7 +412,7 @@ def export_meals_csv(session: Session, start: date | None = None, end: date | No
     for w in session.exec(q).all():
         dt = local(w.at)
         rows.append((dt, [dt.date().isoformat(), dt.strftime("%H:%M"), "", tr("Water", "Acqua"), "water", "", w.ml, "ml",
-                          w.ml, 0, 0, 0, 0, 0, "water"]))
+                          w.ml, 0, 0, 0, 0, 0, "water", *([""] * len(nutrients.NUTRIENTS))]))
     for _dt, row in sorted(rows, key=lambda r: r[0]):
         writer.writerow(row)
     return "\ufeff" + buf.getvalue()

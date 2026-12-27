@@ -419,6 +419,13 @@ def save_meal_as(meal_id: int, payload: SaveAsIn, session: Session = Depends(get
     return saved.from_meal(session, meal_id, payload.name, payload.meal_type)
 
 
+@router.post("/api/food/kitchen-salt", dependencies=[Depends(require_dashboard)])
+def log_kitchen_salt(payload: saved.ApplyIn, session: Session = Depends(get_session)):
+    """Logs salt added while cooking (`amount` in grams), which no label counts."""
+    out = saved.log_kitchen_salt(session, payload)
+    return {"meal": out["meal"], "created": out["created"]}
+
+
 @router.post("/api/meals/items/{item_id}/log", dependencies=[Depends(require_dashboard)])
 def log_meal_item(item_id: int, payload: saved.ApplyIn, session: Session = Depends(get_session)):
     """Logs a history item again (same amount, or `amount` in its unit)."""
@@ -455,6 +462,15 @@ def stats_top(days: int = Query(90, ge=7, le=730), by: str = Query("food", patte
               limit: int = Query(15, ge=1, le=50), session: Session = Depends(get_session)):
     from . import stats
     return stats.top(session, days, by, limit)
+
+
+@router.get("/api/food/stats/nutrients")
+def stats_nutrients(period: str = Query("week", pattern="^(day|week|month)$"), date: date | None = None,
+                    session: Session = Depends(get_session)):
+    """Salt, sugars, saturated fat, vitamins and minerals of the day, week (from Monday) or month of `date`: only
+    declared values, with how many foods have each one."""
+    from . import stats
+    return stats.nutrient_totals(session, period, date)
 
 
 @router.get("/api/food/stats/supplements")

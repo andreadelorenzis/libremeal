@@ -4,6 +4,11 @@ All notable changes to LibreMeal. Versions follow [semantic versioning](https://
 
 ## [Unreleased]
 
+- **Salt, sugars, saturated fat, vitamins and minerals**: Insights → Nutrients shows them by day, week and month against the daily reference, with the foods that give the most. Salt is also in the Log, every day. Only declared values (labels from Open Food Facts, USDA tables for plain foods): nothing is estimated, and each total says how many foods have the value. Meals already logged are filled in (#32).
+- A food's sheet shows its nutrients, and you can type the ones on the label; "+ Kitchen salt" logs the salt added while cooking.
+- They come from a small separate download: the food database is not downloaded again.
+- MCP: `nutrient_totals`, and nutrients in `search_food`. The CSV export has a column for each.
+
 ## [0.4.0] - 2026-12-26
 
 - **Security**: outside the home network the token is now needed to read the diary too, not only to change it (before, anyone who could reach the port or a tunnel could read it). Requests through a reverse proxy or a tunnel no longer count as coming from home, even with `NO_TOKEN_ON_LAN=true`. Asked once per device; scripts that read from outside must send `Authorization: Bearer` (#22).

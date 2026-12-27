@@ -85,7 +85,7 @@ def test_config_reports_local_db(client, local_db, monkeypatch):
     monkeypatch.setattr(config, "GEMINI_API_KEY", "fake")
     cfg = client.get("/api/config").json()
     assert cfg["food_enabled"] is True
-    assert {d["name"] for d in cfg["downloads"]} == {"foods_db"}
+    assert {d["name"] for d in cfg["downloads"]} == {"foods_db", "nutrients_db"}
     found = client.get("/api/food/search", params={"q": "mela"}).json()
     assert any(r["id"] == "2" for r in found["results"])
 

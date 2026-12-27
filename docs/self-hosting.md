@@ -213,7 +213,8 @@ check **Settings → AI models**: every model shows why it is not available.
 
 **The food database does not download**: **Settings** shows the status and the error. It retries at
 every restart (`docker compose restart`). Behind a proxy or without internet, download `foods.db.gz` from the
-[releases](https://github.com/andreadelorenzis/libremeal/releases) by hand and set `FOOD_DB_URL` to a local web server.
+[releases](https://github.com/andreadelorenzis/libremeal/releases) by hand and set `FOOD_DB_URL` to a local web server
+(`NUTRIENTS_DB_URL` for `nutrients.db.gz`, the salt and vitamins of the same foods).
 
 **Slow searches on Windows or macOS**: keep the food database in the Docker volume as in the provided
 `docker-compose.yml`; a folder shared from Windows or macOS is much slower.

@@ -4,7 +4,7 @@ import { html, signal, effect, useState, useEffect, useRef, ls, todayKey, addDay
   PageHead, Panel, Seg, Ring, Meter, Spark, Loading, IconBtn, Icon, Dialog, photoSource, t, tn, locale, mealLabel, unitLabel } from "../lib.js";
 import { MACROS, LABEL, LETTER, aiTag, GOAL_TYPES, MEAL_TYPES, fmtK, itemVal, itemVals, sumVals, qtyLabel, setAmount, cleanItem, draftItem, mealDay, mealTime, guessMealType, rowToItem,
   meals, daily, catalog, goalsData, goals, cfg, supplements, foods, loadFood, patchItemLocal, saveItem, removeItem, removeMeal,
-  logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem } from "./food_common.js";
+  logCatalog, goalsOpen, mealEdit, editingItem, Steps, ItemsTable, FoodOverlays, moveItem, saltOf } from "./food_common.js";
 import { Scanner } from "../scan.js";
 import Sortable from "sortablejs";
 
@@ -384,6 +384,7 @@ function DayPanel() {
 }
 function DayCard() {
   const d = day.value, g = goals.value, tot = sumVals(dayMeals().flatMap((m) => m.items)), left = g.calories - tot.calories, today = todayKey();
+  const salt = saltOf(dayMeals().flatMap((m) => m.items));
   const title = d === today ? t("Calorie di oggi") : d === addDays(today, -1) ? t("Calorie di ieri") : t("Calorie del {day}", { day: short(d) });
   return html`<section class="panel">
     <div class="daynav"><button class="arrow" onClick=${() => (day.value = addDays(d, -1))} aria-label=${t("Giorno prima")} title=${t("Giorno prima")}>‹</button>
@@ -391,7 +392,8 @@ function DayCard() {
       <button class="arrow" onClick=${() => (day.value = addDays(d, 1))} disabled=${d >= today} aria-label=${t("Giorno dopo")} title=${t("Giorno dopo")}>›</button></div>
     <div class="ring-box"><${Ring} value=${tot.calories} max=${g.calories} label=${n0(tot.calories)} sub="/ ${n0(g.calories)} kcal" color=${tot.calories > g.calories * 1.1 ? "var(--warn)" : "var(--accent)"} />
       <div class="big-side">${title}<b>${left >= 0 ? `−${n0(left)}` : `+${n0(-left)}`} kcal</b><span class="muted small">${left >= 0 ? t("per arrivare all'obiettivo") : t("oltre l'obiettivo")}</span></div></div>
-    <div class="meters">${["protein", "carbs", "fat", "fiber"].map((k) => html`<${Meter} label=${LABEL[k]} value=${tot[k]} max=${g[k]} color="var(--m-${k})" text=${html`<b>${n0(tot[k])}</b> / ${n0(g[k])} g`} />`)}</div>
+    <div class="meters">${["protein", "carbs", "fat", "fiber"].map((k) => html`<${Meter} label=${LABEL[k]} value=${tot[k]} max=${g[k]} color="var(--m-${k})" text=${html`<b>${n0(tot[k])}</b> / ${n0(g[k])} g`} />`)}
+      ${salt.known > 0 && html`<a class="meter-link" href="#/food/stats/nutrients"><${Meter} label=${t("Sale")} value=${salt.total} max=${5} color=${salt.total > 5 ? "var(--warn)" : "var(--accent)"} text=${html`${salt.known < salt.foods ? "≥ " : ""}<b>${n1(salt.total)}</b> / 5 g`} /></a>`}</div>
     <div class="foot"><span>${g.allDef ? `${t("Obiettivi predefiniti")} · ${GOAL_TYPES[g.type] || g.type}` : `${GOAL_TYPES[g.type] || g.type} · ${MACROS.some((k) => g.isDef[k]) ? t("obiettivi personali, gli altri della dieta sana") : t("obiettivi personali")}`}</span>
       <button class="btn sm" onClick=${() => (goalsOpen.value = true)}>${t("Modifica obiettivi")}</button></div></section>`;
 }

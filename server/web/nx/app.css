@@ -671,3 +671,25 @@ table.sess tr.blk .tag { margin-left: 8px; text-transform: none; letter-spacing:
 .stack, .set-rows { grid-template-columns: minmax(0, 1fr); }
 .set-row > * { min-width: 0; }
 .set-row select.field { max-width: 100%; }
+
+/* nutrients beyond the macros (pages/food_nutrients.js, ItemSheet) */
+.nut-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nut-top { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px 32px; }
+.nut-top p { margin: 4px 0 10px; }
+.nut-big { font: 500 1.9rem/1.15 var(--mono); }
+.nut-big small { font-size: .9rem; color: var(--muted); }
+.nut-top .hbar { grid-template-columns: minmax(0, 150px) 1fr 74px; }
+.nut-top .nut-cover { margin-top: 14px; }
+.nut-cover b { color: var(--ink); font-weight: 500; }
+.nut-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 0 28px; }
+.nut-list > .note { grid-column: 1 / -1; margin-bottom: 8px; }
+.nut-row { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 4px 12px; align-items: center; padding: 9px 6px; border: 0; border-top: 1px solid var(--rule-soft); background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit; }
+.nut-row:hover, .nut-row.on { background: var(--accent-soft); }
+.nut-row .v { font-size: .84rem; text-align: right; white-space: nowrap; justify-self: end; }
+.nut-row small { min-width: 62px; text-align: right; }
+.nut-row .track { height: 6px; }
+.nut-table { width: 100%; margin-top: 4px; }
+.nut-more summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: .84rem; padding: 10px 0 6px; }
+.meter-link { color: inherit; text-decoration: none; }
+.sheet { max-height: 92vh; overflow-y: auto; }
+@media (max-width: 860px) { .nut-top { grid-template-columns: minmax(0, 1fr); } }

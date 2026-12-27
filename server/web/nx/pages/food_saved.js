@@ -1,6 +1,6 @@
 // Meals → My meals: saved meals, catalog foods and supplements, one-tap logging.
 import { html, useState, useEffect, n0, n1, cap, send, authFetch, notify, fail, later, PageHead, Panel, Seg, Dialog, IconBtn, Loading, usePage, go, t, mealLabel, unitLabel } from "../lib.js";
-import { MACROS, LABEL, LETTER, MEAL_TYPES, fmtK, sumVals, qty, cleanItem, draftItem, catalog, loadFood, logDialog, logAndReport, logCatalog, AddItems, ItemsTable, FoodOverlays } from "./food_common.js";
+import { MACROS, LABEL, LETTER, MEAL_TYPES, fmtK, NutrientFields, sumVals, qty, cleanItem, draftItem, catalog, loadFood, logDialog, logAndReport, logCatalog, AddItems, ItemsTable, FoodOverlays } from "./food_common.js";
 import { useApi } from "../lib.js";
 import { TABS } from "./food.js";
 
@@ -53,7 +53,7 @@ function SavedMeals() {
 function CatalogDialog({ kind, item, onClose }) {
   const supp = kind === "supplement";
   const [f, setF] = useState(() => ({ name: item?.name || "", aliases: item?.aliases || "", default_unit: item?.default_unit || (supp ? "capsule" : "g"), default_amount: item?.default_amount || "", notes: item?.notes || "",
-    ...Object.fromEntries(MACROS.map((m) => [`${m}_100g`, item?.[`${m}_100g`] || ""])) }));
+    nutrients_100g: item?.nutrients_100g || null, ...Object.fromEntries(MACROS.map((m) => [`${m}_100g`, item?.[`${m}_100g`] || ""])) }));
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async () => {
     const data = { ...f, kind, default_amount: Number(f.default_amount) || 0, ...Object.fromEntries(MACROS.map((m) => [`${m}_100g`, Number(f[`${m}_100g`]) || 0])) };
@@ -65,7 +65,9 @@ function CatalogDialog({ kind, item, onClose }) {
     <label>${t("Alias")} <input class="field" value=${f.aliases} onInput=${set("aliases")} placeholder=${t("altri nomi, separati da virgola")} /></label>
     <div class="f2"><label>${t("Unità")} <input class="field" required value=${f.default_unit} onInput=${set("default_unit")} placeholder=${t("g, mg, capsule, UI…")} /></label>
       <label>${supp ? t("Dose fissa") : t("Porzione abituale")} <input class="field" type="number" step="any" min="0" value=${f.default_amount} onInput=${set("default_amount")} placeholder=${supp ? t("es. 2") : t("es. 50")} /></label></div>
-    <div><div class="lab-up">${t("Valori per 100 g")}</div><div class="f5">${MACROS.map((m) => html`<label>${LABEL[m]}<input class="field numin" style="width:100%" type="number" step="any" min="0" value=${f[`${m}_100g`]} onInput=${set(`${m}_100g`)} /></label>`)}</div></div>
+    <div><div class="lab-up">${t("Valori per 100 g")}</div><div class="f5">${MACROS.map((m) => html`<label>${LABEL[m]}<input class="field numin" style="width:100%" type="number" step="any" min="0" value=${f[`${m}_100g`]} onInput=${set(`${m}_100g`)} /></label>`)}</div>
+      ${!supp && html`<details class="nut-more"><summary>${t("Sale, zuccheri e vitamine")}</summary>${item?.ref_id && !f.nutrients_100g && html`<p class="note">${t("Vuoti: valgono quelli del prodotto nel database.")}</p>`}
+        <${NutrientFields} value=${f.nutrients_100g || {}} onChange=${(v) => setF({ ...f, nutrients_100g: Object.values(v).some((x) => x != null) ? v : null })} /></details>`}</div>
     <label>${t("Note")} <input class="field" value=${f.notes} onInput=${set("notes")} placeholder=${t("conversioni, es. 1 capsula ≈ 1 g")} /></label>
     <p class="note">${supp ? t("Nome, unità e dose restano fissi: ogni registrazione usa la stessa dose. Per le capsule scrivi nelle note quanto pesa una unità («1 capsula ≈ 1 g»).") : t("L'IA dei pasti cerca qui prima che nel database. Nelle note «1 pz ≈ 118 g» fa capire quanto pesa un pezzo.")}</p>
     <div class="actions"><button type="button" class="btn" onClick=${onClose}>${t("Annulla")}</button><button class="btn primary">${t("Salva")}</button></div><//>`;

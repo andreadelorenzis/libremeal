@@ -1,5 +1,5 @@
 // Meals: shared store (Log, My meals, Insights) and common dialogs.
-import { html, signal, computed, effect, batch, useState, useEffect, ls, todayKey, addDays, dateOf, cap, n0, n1, short, localInput,
+import { html, signal, computed, effect, batch, useState, useEffect, ls, todayKey, addDays, dateOf, cap, n0, n1, n2, short, localInput,
   getJson, authFetch, authJson, send, invalidate, version, appConfig, getToken, readNdjson, notify, fail, later, ask,
   Dialog, IconBtn, Icon, Kv, t, tn, mealLabel, unitLabel } from "../lib.js";
 
@@ -12,6 +12,36 @@ export const MEAL_TYPES = ["colazione", "spuntino mattina", "pranzo", "spuntino 
 export const fmtK = (k, v) => (k === "calories" ? n0(v) : n1(v));
 // default goals for an average adult (EU reference intakes, EFSA fiber): they apply where the user set no value
 export const DEFAULT_GOALS = { calories: 2000, protein: 50, carbs: 260, fat: 70, fiber: 25 };
+
+// ---------- nutrients beyond the macros: only declared values (server/app/food/nutrients.py) ----------
+// [key, unit, label]; the first three are on nearly every label
+export const NUTRIENTS = [["salt", "g", t("Sale")], ["sugars", "g", t("Zuccheri")], ["saturated_fat", "g", t("Grassi saturi")],
+  ["calcium", "mg", t("Calcio")], ["iron", "mg", t("Ferro")], ["magnesium", "mg", t("Magnesio")], ["potassium", "mg", t("Potassio")], ["phosphorus", "mg", t("Fosforo")], ["zinc", "mg", t("Zinco")],
+  ["selenium", "µg", t("Selenio")], ["iodine", "µg", t("Iodio")], ["copper", "mg", t("Rame")], ["manganese", "mg", t("Manganese")], ["vitamin_a", "µg", t("Vitamina A")], ["vitamin_b1", "mg", t("Vitamina B1")],
+  ["vitamin_b2", "mg", t("Vitamina B2")], ["vitamin_b3", "mg", t("Vitamina B3")], ["vitamin_b5", "mg", t("Vitamina B5")], ["vitamin_b6", "mg", t("Vitamina B6")], ["vitamin_b9", "µg", t("Folati (B9)")],
+  ["vitamin_b12", "µg", t("Vitamina B12")], ["vitamin_c", "mg", t("Vitamina C")], ["vitamin_d", "µg", t("Vitamina D")], ["vitamin_e", "mg", t("Vitamina E")], ["vitamin_k", "µg", t("Vitamina K")]];
+const NUT = Object.fromEntries(NUTRIENTS.map(([k, unit, label]) => [k, { unit, label }]));
+export const nutLabel = (k) => NUT[k].label;
+export const nutFmt = (k, v) => `${v && v < 1 ? n2(v) : v < 100 ? n1(v) : n0(v)} ${NUT[k].unit}`;
+export function saltOf(items) {
+  const foods = items.filter((i) => i.kind === "food"), has = items.filter((i) => i.base_nutrients?.salt != null);
+  return { total: has.reduce((s, i) => s + (i.base_nutrients.salt * (i.amount_g || 0)) / 100, 0), known: has.length, foods: foods.length };
+}
+// inputs per 100 g; value = { salt: 1.2, ... }, empty = not declared
+export function NutrientFields({ value, onChange }) {
+  const field = ([k, unit, label]) => html`<label class="small muted">${label} (${unit})<input class="field numin" style="width:100%" id="nut-${k}" type="number" min="0" step="any" value=${value[k] ?? ""}
+    onInput=${(e) => onChange({ ...value, [k]: e.target.value === "" ? null : Number(e.target.value) })} /></label>`;
+  return html`<div class="f5">${NUTRIENTS.slice(0, 3).map(field)}</div>
+    <details class="nut-more"><summary>${t("Vitamine e minerali")}</summary><div class="f5">${NUTRIENTS.slice(3).map(field)}</div></details>`;
+}
+// what the label declares, per 100 g and for the logged amount
+function NutrientTable({ it }) {
+  const rows = NUTRIENTS.filter(([k]) => it.base_nutrients?.[k] != null);
+  if (!rows.length) return html`<p class="note">${t("Per questo alimento non è dichiarato nessun altro valore.")}</p>`;
+  return html`<table class="nut-table"><thead><tr><th></th><th class="n">${t("per 100 g")}</th><th class="n">${n0(it.amount_g)} g</th></tr></thead>
+    <tbody>${rows.map(([k, , label]) => html`<tr><td>${label}</td><td class="n">${nutFmt(k, it.base_nutrients[k])}</td><td class="n">${nutFmt(k, (it.base_nutrients[k] * it.amount_g) / 100)}</td></tr>`)}</tbody></table>
+    <p class="note">${/^\d{8,14}$/.test(it.ref_id || "") ? t("Fonte: etichetta, da Open Food Facts.") : it.source === "db" ? t("Fonte: tabelle USDA.") : ""} ${t("Quello che manca non è dichiarato, e non viene stimato.")}</p>`;
+}
 
 // ---------- values of an item ----------
 export const gPerUnit = (it) => (it.amount ? it.amount_g / it.amount : 0);
@@ -265,8 +295,8 @@ export function ItemSheet() {
   const id = editingItem.value;
   const all = meals.value || [];
   const it = id && all.flatMap((m) => m.items).find((i) => i.id === id);
-  const [name, setName] = useState(""), [per, setPer] = useState(null), [openPer, setOpenPer] = useState(false);
-  useEffect(() => { if (it) { setName(it.name); setPer(Object.fromEntries(MACROS.map((k) => [k, it[`base_${k}_100g`]]))); setOpenPer(false); } }, [id]);
+  const [name, setName] = useState(""), [per, setPer] = useState(null), [openPer, setOpenPer] = useState(false), [openNut, setOpenNut] = useState(false), [nut, setNut] = useState(null);
+  useEffect(() => { if (it) { setName(it.name); setPer(Object.fromEntries(MACROS.map((k) => [k, it[`base_${k}_100g`]]))); setOpenPer(false); setOpenNut(false); setNut(null); } }, [id]);
   useEffect(() => { const k = (e) => e.key === "Escape" && (editingItem.value = null); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, []);
   if (!it || !per) return null;
   const close = () => (editingItem.value = null);
@@ -275,6 +305,7 @@ export function ItemSheet() {
   const setAmt = (a) => { a = Math.max(0, Math.round(a * 10) / 10); patchItemLocal(it.id, (x) => setAmount(x, a)); clearTimeout(ItemSheet.t); ItemSheet.t = setTimeout(() => saveItem(it, { amount: a }), 500); };
   const saveName = () => { const n = name.trim(); if (n && n !== it.name) { patchItemLocal(it.id, (x) => ({ ...x, name: n })); saveItem(it, { name: n }); } };
   const savePer = () => { const body = Object.fromEntries(MACROS.map((k) => [`base_${k}_100g`, Number(per[k]) || 0])); patchItemLocal(it.id, (x) => ({ ...x, ...body })); saveItem(it, body); notify(t("Valori per 100 g aggiornati")); };
+  const saveNut = () => { const v = Object.fromEntries(Object.entries(nut).filter(([, x]) => x != null)); patchItemLocal(it.id, (x) => ({ ...x, base_nutrients: v })); saveItem(it, { base_nutrients: v }); setNut(null); notify(t("Valori per 100 g aggiornati")); };
   // the logging form takes the place of the panel
   const logAgain = async () => { const x = it; close(); const where = await logDialog({ title: t("Registra {name}", { name: x.name }), amount: x.amount, unit: x.unit }); if (where) { try { await logAndReport(`/api/meals/items/${x.id}/log`, where, x.name); } catch (e) { fail(t("Registrazione non riuscita"), e); } } };
   // saves to the catalog with its current name; the panel stays open and the button becomes highlighted
@@ -292,7 +323,11 @@ export function ItemSheet() {
       ${it.kind !== "supplement" && html`<div class="g5">${MACROS.map((k) => html`<div><b>${fmtK(k, v[k])}</b>${k === "calories" ? "kcal" : LABEL[k]}</div>`)}</div>`}
       ${it.kind !== "supplement" && html`<button class="linkbtn" onClick=${() => setOpenPer(!openPer)}>${openPer ? "▴" : "▾"} ${t("Valori per 100 g")}</button>
         ${openPer && html`<div class="f5">${MACROS.map((k) => html`<label class="small muted">${LABEL[k]}<input class="field numin" style="width:100%" type="number" min="0" step="any" value=${per[k] ?? ""} onInput=${(e) => setPer({ ...per, [k]: e.target.value })} /></label>`)}</div>
-          <div class="actions"><button class="btn sm" onClick=${savePer}>${t("Salva i valori")}</button></div>`}`}
+          <div class="actions"><button class="btn sm" onClick=${savePer}>${t("Salva i valori")}</button></div>`}
+        <button class="linkbtn" id="sh-nut" style="display:block" onClick=${() => { setOpenNut(!openNut); setNut(null); }}>${openNut ? "▴" : "▾"} ${t("Sale, zuccheri e vitamine")}</button>
+        ${openNut && (nut ? html`<p class="note">${t("Copia i valori per 100 g dall'etichetta. Lascia vuoto quello che non c'è scritto.")}</p><${NutrientFields} value=${nut} onChange=${setNut} />
+            <div class="actions"><button class="btn sm" onClick=${() => setNut(null)}>${t("Annulla")}</button><button class="btn sm primary" id="nut-save" onClick=${saveNut}>${t("Salva i valori")}</button></div>`
+          : html`<${NutrientTable} it=${it} /><div class="actions"><button class="btn sm" id="nut-edit" onClick=${() => setNut({ ...(it.base_nutrients || {}) })}>${t("Correggi dall'etichetta")}</button></div>`)}`}
       <div class="sheet-acts">
         <button class="btn sm" onClick=${logAgain}><${Icon} name="log" size=${14} /> ${t("Registra di nuovo")}</button>
         ${inCatalog(it) ? html`<button class="btn sm on" disabled><${Icon} name="star" size=${14} /> ${it.kind === "supplement" ? t("Nei miei integratori") : t("Nei miei alimenti")}</button>`

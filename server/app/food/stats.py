@@ -14,6 +14,7 @@ from .. import config, i18n
 from ..models import SavedMeal
 from ..timeutil import local
 from .day import MEAL_TYPES as TYPES
+from . import nutrients
 from .service import MACROS, load_meals, supplement_key
 
 PERIODS = ("week", "month")
@@ -105,6 +106,53 @@ def summary(session: Session, period: str = "week") -> dict:
                      "target_pct": round(a / targets[m] * 100) if a is not None and targets.get(m) else None})
     return {"period": period, "span_days": span, "logged_days": len(cur), "previous_logged_days": len(prev),
             "from": cur_start.isoformat(), "to": end.isoformat(), "rows": rows}
+
+
+def nutrient_totals(session: Session, period: str = "week", day: date | None = None, top_n: int = 5) -> dict:
+    """Declared nutrients of a day, week or month. `known` of `foods` logged foods have the value: with some missing the
+    total is a minimum. Averages over logged days; `days` has each day (None = nothing logged) and `sources` the foods
+    that give the most. Supplements count only when they have declared values."""
+    day = min(day or today(), today())
+    start = day if period == "day" else _period_start(day, period)
+    end = start if period == "day" else _next(start, period) - timedelta(days=1)
+    meals, by_meal = load_meals(session, start, end)
+    logged, foods = set(), 0
+    total, known = defaultdict(float), Counter()
+    per_day: dict[str, dict] = {k: defaultdict(float) for k in nutrients.NUTRIENTS}
+    sources: dict[str, dict] = {k: defaultdict(float) for k in nutrients.NUTRIENTS}
+    names: dict[str, str] = {}
+    for meal in meals:
+        d = local(meal.eaten_at).date()
+        logged.add(d)
+        for i in by_meal[meal.id]:
+            is_food = i.kind == "food"
+            foods += is_food
+            name = i.name.strip()
+            names.setdefault(name.casefold(), name)
+            for k, v in (i.base_nutrients or {}).items():
+                if k not in nutrients.NUTRIENTS:
+                    continue
+                q = v * (i.amount_g or 0) / 100
+                known[k] += is_food
+                total[k] += q
+                per_day[k][d] += q
+                sources[k][name.casefold()] += q
+    n = len(logged)
+    rows = []
+    for k, info in nutrients.NUTRIENTS.items():
+        best = sorted(((q, s) for s, q in sources[k].items() if q > 0), reverse=True)
+        rest = best[top_n:]
+        rows.append({"key": k, "unit": info.unit, "reference": info.reference, "limit": info.limit,
+                     "label": k in nutrients.LABEL, "known": known[k],
+                     "total": round(total[k], 2) if known[k] or total[k] else None,
+                     "average": round(total[k] / n, 2) if n and (known[k] or total[k]) else None,
+                     "days_over": sum(q > info.reference for q in per_day[k].values()) if info.limit else None,
+                     "days": [round(per_day[k][d], 2) if d in logged else None
+                              for d in (start + timedelta(days=x) for x in range((end - start).days + 1))],
+                     "sources": [{"name": names[s], "amount": round(q, 2)} for q, s in best[:top_n]],
+                     "others": {"foods": len(rest), "amount": round(sum(q for q, _ in rest), 2)} if rest else None})
+    return {"period": period, "from": start.isoformat(), "to": end.isoformat(), "logged_days": n, "foods": foods,
+            "ready": nutrients.ready(), "rows": rows}
 
 
 def top(session: Session, days: int = 90, by: str = "food", limit: int = 15) -> dict:

@@ -1,7 +1,13 @@
 from datetime import datetime, timezone
 
 from pydantic import NaiveDatetime
+from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
+
+
+def nutrients_column() -> Column:
+    """Declared nutrients per 100 g as JSON (food/nutrients.py); NULL = never looked up."""
+    return Column(JSON(none_as_null=True), nullable=True)
 
 
 def utcnow() -> datetime:
@@ -42,6 +48,7 @@ class MealItem(SQLModel, table=True):
     base_carbs_100g: float = 0
     base_fat_100g: float = 0
     base_fiber_100g: float = 0
+    base_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())
     calories: float = 0
     protein: float = 0
     carbs: float = 0
@@ -63,6 +70,7 @@ class CatalogItem(SQLModel, table=True):
     carbs_100g: float = 0
     fat_100g: float = 0
     fiber_100g: float = 0
+    nutrients_100g: dict | None = Field(default=None, sa_column=nutrients_column())   # typed by hand; NULL = those of ref_id
     notes: str = ""                          # e.g. "1 capsula ≈ 1 g", the AI reads it too
     ref_id: str | None = None                # barcode / FDC id of the food database, when saved from a meal
     brand: str | None = None
@@ -98,6 +106,7 @@ class SavedMealItem(SQLModel, table=True):
     base_carbs_100g: float = 0
     base_fat_100g: float = 0
     base_fiber_100g: float = 0
+    base_nutrients: dict | None = Field(default=None, sa_column=nutrients_column())
 
 
 class FoodAnalysis(SQLModel, table=True):

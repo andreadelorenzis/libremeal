@@ -35,11 +35,12 @@ def _warmup_food():
 async def lifespan(_app):
     ai_keys.apply()                              # Android app: the keys saved in Settings
     get_engine()
-    from .food import jobs
+    from .food import jobs, nutrients
     from .food.saved import backfill_catalog_refs
     with Session(get_engine()) as s:
         jobs.recover(s)
         backfill_catalog_refs(s)
+        nutrients.backfill(s)                    # salt, vitamins... of meals logged before nutrients.db
     if food.db_ready():                       # the embedding model warms up even without an AI model
         threading.Thread(target=_warmup_food, daemon=True).start()
         if config.FOOD_GROUPS_AUTO:

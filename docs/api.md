@@ -52,6 +52,8 @@ A wrong or missing token gives `401`; after 10 different wrong ones from the sam
   supplement unit), energy in kcal.
 - Nutrition values are per 100 g in `base_*_100g` (`base_calories_100g`, `base_protein_100g`, `base_carbs_100g`,
   `base_fat_100g`, `base_fiber_100g`). The server computes the totals of each item and meal.
+- `base_nutrients` has the declared salt, sugars, saturated fat, vitamins and minerals per 100 g (`salt` in g, `iron` in
+  mg...). A key that is missing means "not declared", never zero. For foods of the database the server fills it from `ref_id`.
 - Times without a time zone are local, in the server's `TZ`. Answers give `eaten_at` in UTC and `local_time` with
   its offset. Days are local dates (`2026-12-10`).
 - Meal types are stored in Italian: `colazione` (breakfast), `spuntino mattina` (morning snack), `pranzo` (lunch),
@@ -108,6 +110,17 @@ curl -s -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/food/foods/8
 
 8, 12, 13 or 14 digits. `404` if the product isn't in the food database.
 
+### Salt of the week
+
+```bash
+curl -s -H "Authorization: Bearer $TOKEN" "http://localhost:8080/api/food/stats/nutrients?period=week"
+```
+
+One row per nutrient, with `average` per logged day, the daily `reference` (`limit: true`: not to be exceeded), the
+`days` and the `sources` that give the most. `known` says how many of the `foods` logged have the value: when it is
+lower, the total is a minimum. Salt added while cooking is logged with `POST /api/food/kitchen-salt` and a body like
+`{"amount": 2, "meal_type": "pranzo", "day": "2026-12-10"}`.
+
 ### Log water and weight
 
 ```bash
@@ -133,7 +146,7 @@ Code, any MCP client) can read your diary and log meals for you: *"log my lunch:
 
 - Address: `http://<your-server>:8080/mcp` (Streamable HTTP), with `Authorization: Bearer <APP_TOKEN>`.
 - **Reads** answer straight away: meals, daily totals, trends, diet score, frequent foods, your foods and saved
-  meals, water, weight, food search and barcode lookup.
+  meals, water, weight, salt and other nutrients, food search and barcode lookup.
 - **Writes never change your diary by themselves.** Logging a meal, your foods or a saved meal, saving a meal in My meals, changing or
   deleting an item, logging water or weight: each one creates a **proposal**. It shows up at the top of the Log page,
   with what would be logged, and you approve or reject it. A meal described in words goes through LibreMeal's own

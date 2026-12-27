@@ -137,12 +137,13 @@ class SearchIn(BaseModel):
 @read(SearchIn)
 def search_food(session: Session, a: SearchIn):
     """Search the user's own foods and supplements (source "catalog", preferred) and the food database (3 million
-    products from Open Food Facts and USDA). Values per 100 g. Use the result's id as ref_id in log_foods."""
+    products from Open Food Facts and USDA). Values per 100 g; "nutrients" has the declared salt, vitamins... Use the result's id as ref_id in log_foods."""
     from .food.catalog import search_catalog
     rows = search_catalog(session, a.query)
     if food.db_ready():
         from .food.search import search_foods
-        rows += search_foods(a.query, top_k=8)[0]
+        from .food import nutrients
+        rows += [{**r, "nutrients": nutrients.lookup(r["id"])} for r in search_foods(a.query, top_k=8)[0]]
     return {"results": [{k: v for k, v in r.items() if k not in ("score", "aliases")} for r in rows]}
 
 
@@ -195,6 +196,20 @@ def nutrition_trends(session: Session, a: TrendsIn):
     """Average kcal and macros per logged day, week by week or month by month, with kcal by meal type."""
     from .food import stats
     return stats.trends(session, a.period, a.n)
+
+
+class NutrientsIn(BaseModel):
+    period: Literal["day", "week", "month"] = "week"
+    day: date | None = Field(None, description="A local day in the period, default today")
+
+
+@read(NutrientsIn)
+def nutrient_totals(session: Session, a: NutrientsIn):
+    """Salt, sugars, saturated fat, vitamins and minerals of a day, week or month, with the daily reference (limit=true:
+    not to be exceeded) and the foods that give the most. Only values declared on labels or in USDA tables: `known` of
+    `foods` logged foods have the value, so with some missing the total is a minimum. Never fill the gaps by guessing."""
+    from .food import stats
+    return stats.nutrient_totals(session, a.period, a.day)
 
 
 class WeeksIn(BaseModel):
@@ -271,7 +286,7 @@ def _apply_meals(session: Session, frozen: dict) -> dict:
 
 
 _ITEM_FIELDS = ("kind", "source", "ref_id", "name", "brand", "amount", "unit", "amount_g", "estimated_amount",
-                "food_group", *(f"base_{m}_100g" for m in service.MACROS))
+                "food_group", *(f"base_{m}_100g" for m in service.MACROS), "base_nutrients")
 
 
 @write(MealTextIn, _apply_meals)
